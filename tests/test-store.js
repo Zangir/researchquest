@@ -160,7 +160,7 @@
     assertEq(u.progress.l1.bestScore, 100);
     assertEq(u.counters.lessons, 1);
     assert(u.srs.research, "SRS seeded");
-    assertEq(u.srs.research.box, 4, "3 correct answers → box 4");
+    assertEq(u.srs.research.box, 2, "one box move per concept per session, even with 3 exercises");
     assertEq(u.activity[Util.dayKey(NOW)], res.xp, "activity log");
     var badgeIds = Object.keys(u.badges);
     assert(badgeIds.indexOf("first_lesson") !== -1, "first_lesson badge");

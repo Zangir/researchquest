@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E2E RUNNING</title>
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <div id="app" aria-live="polite"></div>
+  <div id="toast" class="toast" role="status"></div>
+  <pre id="e2elog" style="position:fixed;right:0;top:0;width:340px;max-height:100vh;overflow:auto;font-size:10px;background:#111;color:#0f0;padding:8px;z-index:999;margin:0"></pre>
+
+  <script>
+    // E2E: disable Web Audio so headless Chrome's DOM dump never waits on the
+    // audio thread (the app's beep() feature-detects and skips cleanly).
+    window.AudioContext = undefined;
+    window.webkitAudioContext = undefined;
+  </script>
+  <script src="../js/core/util.js"></script>
+  <script src="../js/core/srs.js"></script>
+  <script src="../js/core/engine.js"></script>
+  <script src="../js/core/store.js"></script>
+  <script src="../js/core/teacher.js"></script>
+  <script src="../js/data/concepts.js"></script>
+  <script src="../js/data/lessons.js"></script>
+  <script src="../js/data/chapter.js"></script>
+  <script src="../js/core/demo.js"></script>
+  <script src="../js/ui/player.js"></script>
+  <script src="../js/ui/views-auth.js"></script>
+  <script src="../js/ui/views-student.js"></script>
+  <script src="../js/ui/views-teacher.js"></script>
+  <script src="../js/app.js"></script>
+  <script src="e2e-driver.js"></script>
+</body>
+</html>

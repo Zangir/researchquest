@@ -222,6 +222,19 @@
 
     var freezes = user.economy.freezes;
 
+    var joinHtml = !user.classCode
+      ? '<div class="card mt16" style="border-color:var(--gold)"><b>🏫 Join a class</b>' +
+        '<p class="muted small">Enter your teacher’s class code to unlock mentor questions and appear in their dashboard. Try <b>QUEST1</b> for the demo class.</p>' +
+        '<div class="row mt8"><input id="joinCode" maxlength="6" placeholder="CODE" autocomplete="off" ' +
+        'style="text-transform:uppercase;flex:1;border:2px solid var(--line);border-radius:12px;padding:10px;font-weight:800;font-family:inherit;font-size:15px;min-width:0">' +
+        '<button class="btn slim" id="joinBtn">Join</button></div></div>'
+      : "";
+
+    var hearts = user.economy.hearts;
+    var heartLine = hearts >= Store.HEART_MAX
+      ? "Full ❤️ " + hearts + "/" + Store.HEART_MAX
+      : "❤️ " + hearts + "/" + Store.HEART_MAX + " — next in " + Math.ceil(Store.msToNextHeart(user, now) / 60000) + "m";
+
     el.innerHTML =
       '<div class="shell">' +
       '<div class="center mt16"><div class="avatar-big">' + user.avatar + "</div>" +
@@ -234,10 +247,11 @@
       '<div class="stat-chip gems"><div class="val">' + user.economy.crystals + ' 💎</div><div class="lbl">crystals</div></div>' +
       '<div class="stat-chip"><div class="val">🔥 ' + Store.streakAlive(user, now) + '</div><div class="lbl">day streak</div></div>' +
       "</div>" +
+      joinHtml +
       '<div class="card mt16"><b>Last 7 days</b><div class="bar-chart">' + chartHtml + "</div></div>" +
       '<div class="card mt16"><b>💎 Crystal shop</b>' +
       '<div class="list-tile mt8"><span class="ico">❤️</span><div class="grow"><b>Full heart refill</b><div class="muted small">' +
-      Store.HEART_REFILL_COST + ' crystals</div></div><button class="btn tiny" id="buyHearts">Buy</button></div>' +
+      Store.HEART_REFILL_COST + " crystals · " + heartLine + '</div></div><button class="btn tiny" id="buyHearts">Buy</button></div>' +
       '<div class="list-tile" style="margin-bottom:0"><span class="ico">🧊</span><div class="grow"><b>Streak freeze (' + freezes + '/2 held)</b>' +
       '<div class="muted small">' + Store.STREAK_FREEZE_COST + " crystals — saves your streak for one missed day</div></div>" +
       '<button class="btn tiny" id="buyFreeze">Buy</button></div>' +
@@ -250,6 +264,21 @@
       '<button class="btn ghost mt24" id="switchProfile">Switch profile</button>' +
       '<button class="btn red mt8" id="resetAll" style="opacity:.85">Reset ALL app data</button>' +
       "</div>";
+
+    var joinBtn = el.querySelector("#joinBtn");
+    if (joinBtn)
+      joinBtn.onclick = function () {
+        var code = (el.querySelector("#joinCode").value || "").trim().toUpperCase();
+        if (!code) return;
+        if (!Store.classByCode(code)) {
+          global.RQ.App.toast("Class code “" + code + "” not found");
+          return;
+        }
+        user.classCode = code;
+        Store.save();
+        global.RQ.App.toast("🏫 Joined class " + code + "!");
+        global.RQ.App.render();
+      };
 
     el.querySelector("#buyHearts").onclick = function () {
       if (Store.buyHeartRefill(user, Date.now())) global.RQ.App.toast("❤️ Hearts refilled!");
@@ -268,6 +297,7 @@
     el.querySelector("#resetAll").onclick = function () {
       if (confirm("Delete ALL profiles and progress on this device? This cannot be undone.")) {
         Store.resetAll();
+        global.RQ.Demo.seed(); // keep the QUEST1 demo class alive after a wipe
         global.RQ.App.go("#/");
       }
     };
@@ -353,6 +383,16 @@
     }
     if (!thread) {
       el.innerHTML = '<div class="shell"><p>Thread not found.</p></div>';
+      return;
+    }
+    // Ownership: only the asking student or the teacher of that class may
+    // open a thread — mentor Q&A is private.
+    var klass = Store.classByCode(thread.classCode || "");
+    var isOwner = user.role === "student" && thread.studentId === user.id;
+    var isClassTeacher = user.role === "teacher" && !!klass && klass.teacherId === user.id;
+    if (!isOwner && !isClassTeacher) {
+      global.RQ.App.toast("🔒 That conversation isn't yours");
+      global.RQ.App.go(user.role === "teacher" ? "#/teacher-inbox" : "#/mentor");
       return;
     }
     Store.markThreadRead(thread, user.role === "teacher" ? "teacher" : "student");

@@ -179,7 +179,7 @@
               '<span class="pill ' + (t.status === "open" ? "gold" : "green") + '">' + (t.status === "open" ? "needs reply" : "answered") + "</span></div>" +
               '<div class="muted small mt8"><b>' + Util.escapeHtml(student ? student.name : "?") + ":</b> " +
               Util.escapeHtml(last.text.slice(0, 100)) + (last.text.length > 100 ? "…" : "") + "</div>" +
-              '<div class="muted small">' + Util.timeAgo(t.updatedAt) + (t.lessonId ? ' · <span class="pill violet">' + t.lessonId + "</span>" : "") + "</div>" +
+              '<div class="muted small">' + Util.timeAgo(t.updatedAt) + (t.lessonId ? ' · <span class="pill violet">' + Util.escapeHtml(t.lessonId) + "</span>" : "") + "</div>" +
               "</div>"
             );
           })

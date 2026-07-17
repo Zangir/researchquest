@@ -76,6 +76,17 @@
     return !!S;
   };
 
+  /** Current exercise object or null — read-only hook for E2E tests/debugging. */
+  Player.currentExercise = function () {
+    return S ? Engine.current(S.session) : null;
+  };
+
+  /** Session status snapshot — read-only hook for E2E tests/debugging. */
+  Player.sessionState = function () {
+    if (!S) return null;
+    return { mode: S.mode, done: S.session.done, failed: S.session.failed, hearts: S.session.hearts };
+  };
+
   function detachKeys() {
     if (Player._lastKeyHandler) {
       document.removeEventListener("keydown", Player._lastKeyHandler);
@@ -110,6 +121,7 @@
     S.submitted = null;
     S.matchState = null;
     S.orderState = null;
+    S.keyHandler = null;
 
     var heartsHtml = "";
     if (session.hearts != null) {
@@ -131,11 +143,11 @@
     switch (ex.type) {
       case "mcq":
       case "scenario":
-        body = renderChoices(ex.choices);
+        body = renderChoices(ex.choices, true);
         break;
       case "truefalse":
         contextHtml += '<div class="context-box">“' + Util.escapeHtml(ex.statement) + "”</div>";
-        body = renderChoices(["True", "False"]);
+        body = renderChoices(["True", "False"], false);
         break;
       case "fillblank":
         body = renderFillblank(ex);
@@ -172,12 +184,19 @@
     wireExercise(container, ex);
   };
 
-  function renderChoices(choices) {
+  function renderChoices(choices, shuffled) {
+    // Display order is shuffled but data-idx keeps the AUTHORED index, so
+    // grading, reveal, and analytics never depend on screen position.
+    var order = choices.map(function (_, i) {
+      return i;
+    });
+    if (shuffled) order = Util.shuffle(order);
     var html = '<div class="choices">';
-    for (var i = 0; i < choices.length; i++) {
+    for (var k = 0; k < order.length; k++) {
+      var i = order[k];
       html +=
         '<button class="choice" data-idx="' + i + '">' +
-        '<span class="key">' + (i + 1) + "</span>" +
+        '<span class="key">' + (k + 1) + "</span>" +
         "<span>" + Util.escapeHtml(choices[i]) + "</span>" +
         "</button>";
     }
@@ -284,6 +303,7 @@
     }
 
     if (S.keyHandler) attachKeys(S.keyHandler);
+    else detachKeys(); // match/order set no handler — drop the previous one
 
     checkBtn.onclick = function () {
       if (S.answer == null || S.submitted) return;
@@ -391,14 +411,16 @@
       Store.save();
     }
 
-    // Reveal correct/wrong on choice UIs.
+    // Reveal correct/wrong on choice UIs (compare authored data-idx, since
+    // display order is shuffled).
     if (ex.type === "mcq" || ex.type === "scenario" || ex.type === "truefalse") {
       var correctIdx = ex.type === "truefalse" ? (ex.answer ? 0 : 1) : ex.answer;
       var choiceEls = container.querySelectorAll(".choice");
-      choiceEls.forEach(function (b, i) {
+      choiceEls.forEach(function (b) {
         b.disabled = true;
-        if (i === correctIdx) b.classList.add("correct");
-        else if (i === S.answer && !event.correct) b.classList.add("wrong");
+        var authored = parseInt(b.getAttribute("data-idx"), 10);
+        if (authored === correctIdx) b.classList.add("correct");
+        else if (authored === S.answer && !event.correct) b.classList.add("wrong");
       });
     }
 
@@ -465,14 +487,16 @@
     detachKeys();
     var user = Store.currentUser();
     user.economy.hearts = 0;
-    user.economy.heartsTs = Date.now();
+    // Keep heartsTs untouched: regen credit accrued before failing still counts.
+    // The failed run still feeds spaced repetition + teacher analytics.
+    Store.recordSessionSrs(user, S.session);
     Store.save();
     container.innerHTML =
       '<div class="shell"><div class="results">' +
       '<div class="big-emoji">💔</div>' +
       "<h2>Out of hearts!</h2>" +
       '<p class="muted">Hearts refill 1 per hour — or earn one instantly with a review session.</p>' +
-      '<div class="mt24"><button class="btn teal" id="goReview" style="background:var(--teal);box-shadow:0 4px 0 var(--teal-dark)">🧠 Practice to earn a heart</button></div>' +
+      '<div class="mt24"><button class="btn teal" id="goReview">🧠 Practice to earn a heart</button></div>' +
       '<div class="mt8"><button class="btn ghost" id="goHome">Back to path</button></div>' +
       "</div></div>";
     container.querySelector("#goReview").onclick = function () {
@@ -500,6 +524,10 @@
     var passed = !passMark || accuracy >= passMark;
 
     if (!passed) {
+      // Below the pass mark: no rewards/progress, but the attempt still feeds
+      // spaced repetition and the teacher's weak-concept analytics.
+      Store.recordSessionSrs(user, session);
+      Store.save();
       container.innerHTML =
         '<div class="shell"><div class="results">' +
         '<div class="big-emoji">🛡️</div>' +
@@ -563,19 +591,17 @@
 
   function renderPlacementResults(container, user, session) {
     var data = global.RQ_DATA;
+    var now = Date.now();
     var outcome = Engine.placementOutcome(session.firstTryCorrect, session.totalPlanned, data.lessonOrder);
-    Store.applyPlacement(user, outcome, Date.now());
-    // Placement rewards (promised in the intro): crystals + XP + streak start.
+    // Rewards first (so badge checks inside applyPlacement see the crystals),
+    // then SRS/mistakes so placement seeds the review system + analytics.
     var reward = Engine.REWARDS.placement;
     user.economy.crystals += reward.crystals;
     user.economy.xp += reward.xp;
-    user.activity[Util.dayKey(Date.now())] = (user.activity[Util.dayKey(Date.now())] || 0) + reward.xp;
-    Store.touchStreak(user, Date.now());
-    // Also apply session SRS results so placement seeds the review system.
-    for (var i = 0; i < session.results.length; i++) {
-      var r = session.results[i];
-      if (r.concept) SRS.record(user.srs, r.concept, r.correct, Date.now());
-    }
+    user.activity[Util.dayKey(now)] = (user.activity[Util.dayKey(now)] || 0) + reward.xp;
+    Store.touchStreak(user, now);
+    Store.recordSessionSrs(user, session, now);
+    var badge = Store.applyPlacement(user, outcome, now);
     Store.save();
     sndDone();
     confetti();
@@ -593,10 +619,15 @@
         '<div class="muted small">' + Util.escapeHtml(names.join(" · ")) + "</div></div></div>";
     }
 
+    var badgeHtml = badge
+      ? '<div class="list-tile"><span class="ico">' + badge.icon + '</span><div><b>Badge unlocked: ' +
+        Util.escapeHtml(badge.name) + '</b><div class="muted small">' + Util.escapeHtml(badge.desc) + "</div></div></div>"
+      : "";
+
     container.innerHTML =
       '<div class="shell"><div class="results">' +
       '<div class="big-emoji">🧭</div>' +
-      "<h2>You're " + (outcome.label === "Explorer" ? "an" : "a") + " " + outcome.label + "!</h2>" +
+      "<h2>You're " + (/^[AEIOU]/.test(outcome.label) ? "an" : "a") + " " + outcome.label + "!</h2>" +
       '<p class="muted">' + outcome.score + " / " + outcome.total + " correct</p>" +
       '<div class="stat-chips">' +
       '<div class="stat-chip acc"><div class="val">' + Util.pct(outcome.score, outcome.total) + '%</div><div class="lbl">score</div></div>' +
@@ -604,6 +635,7 @@
       '<div class="stat-chip xp"><div class="val">+' + reward.xp + '</div><div class="lbl">XP</div></div>' +
       "</div>" +
       skippedHtml +
+      badgeHtml +
       '<p class="muted small mt8">Your path is ready — lessons you tested out of are marked complete.</p>' +
       '<button class="btn mt16" id="goHome">Start my quest</button>' +
       "</div></div>";

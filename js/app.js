@@ -63,7 +63,7 @@
     var html = '<nav class="tabbar"><div class="tabbar-inner">';
     if (user.role === "teacher") {
       html +=
-        tab("#/teacher", "🏫", "Class", route.indexOf("teacher") === 1 && route.indexOf("inbox") === -1) +
+        tab("#/teacher", "🏫", "Class", route === "#/teacher" || route.indexOf("#/teacher-student/") === 0) +
         tab("#/teacher-inbox", "📥", "Inbox", route.indexOf("teacher-inbox") !== -1, Store.openThreadsForTeacher(Store.teacherClasses(user.id).map(function (c) { return c.code; })) > 0) +
         tab("#/teacher-profile", "👤", "Profile", route.indexOf("teacher-profile") !== -1);
     } else {
@@ -78,14 +78,6 @@
   }
 
   /* ---------- routes ---------- */
-
-  function findNode(nodeId) {
-    var nodes = global.RQ_DATA.chapter.nodes;
-    for (var i = 0; i < nodes.length; i++) {
-      if (nodes[i].id === nodeId) return nodes[i];
-    }
-    return null;
-  }
 
   function modeForNode(node) {
     if (node.kind === "exam") return "exam";
@@ -106,6 +98,20 @@
       return;
     }
 
+    // Leaving a session route mid-play (browser Back, manual hash edit) must
+    // kill the session — its document-level key handler would otherwise keep
+    // submitting answers into a detached DOM.
+    if (!inSession && Player.active()) Player.quit();
+
+    // Role fences: teachers have no student surface and vice versa.
+    if (user) {
+      var studentOnly =
+        inSession || route === "#/home" || route === "#/review" || route === "#/profile" ||
+        route === "#/mentor" || route === "#/placement-intro";
+      if (user.role === "teacher" && studentOnly) return App.go("#/teacher");
+      if (user.role !== "teacher" && route.indexOf("#/teacher") === 0) return App.go("#/home");
+    }
+
     root.innerHTML = "";
     if (!inSession && user) root.insertAdjacentHTML("beforeend", hudHtml(user));
     root.appendChild(content);
@@ -116,8 +122,11 @@
     } else if (route === "#/new") {
       global.RQ.VAuth.create(content);
     } else if (route === "#/placement-intro") {
+      if (user.placement) return App.go("#/home");
       global.RQ.VAuth.placementIntro(content);
     } else if (route === "#/placement") {
+      // One placement per student — no reward farming, no re-skipping.
+      if (user.placement) return App.go("#/home");
       var placementNode = {
         id: "placement",
         title: global.RQ_DATA.placement.title,
@@ -126,8 +135,23 @@
       Player.start(placementNode, "placement", content);
     } else if (route.indexOf("#/lesson/") === 0) {
       var nodeId = route.slice("#/lesson/".length);
-      var node = findNode(nodeId);
+      var nodes = global.RQ_DATA.chapter.nodes;
+      var node = null;
+      var nodeIdx = -1;
+      for (var ni = 0; ni < nodes.length; ni++) {
+        if (nodes[ni].id === nodeId) {
+          node = nodes[ni];
+          nodeIdx = ni;
+        }
+      }
       if (!node) return App.go("#/home");
+      // Sequential unlocking is enforced here, not just in the path UI —
+      // deep links can't jump the queue (or sit the exam early).
+      var states = global.RQ.VStudent.nodeStates(user, nodes);
+      if (states[nodeIdx] === "locked") {
+        App.toast("🔒 Complete the previous step first!");
+        return App.go("#/home");
+      }
       var mode = modeForNode(node);
       if (global.RQ.Engine.HEART_MODES[mode] && Store.heartsNow(user) <= 0) {
         App.toast("💔 No hearts! Practice to earn one.");

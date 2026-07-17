@@ -119,6 +119,8 @@ button { font-family: inherit; }
 .btn.red:active { box-shadow: 0 1px 0 var(--red-dark); }
 .btn.gold { background: var(--gold); box-shadow: 0 4px 0 var(--gold-dark); }
 .btn.gold:active { box-shadow: 0 1px 0 var(--gold-dark); }
+.btn.teal { background: var(--teal); box-shadow: 0 4px 0 var(--teal-dark); }
+.btn.teal:active { box-shadow: 0 1px 0 var(--teal-dark); }
 .btn.ghost {
   background: #fff; color: var(--brand);
   border: 2px solid var(--line); box-shadow: 0 4px 0 var(--line);
@@ -157,6 +159,7 @@ button { font-family: inherit; }
 .tabbar {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
   background: #fff; border-top: 2px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 .tabbar-inner {
   max-width: 520px; margin: 0 auto;
@@ -362,7 +365,8 @@ button { font-family: inherit; }
 }
 .feedback.show { transform: translateY(0); }
 .feedback-inner {
-  max-width: 520px; margin: 0 auto; padding: 18px 16px 22px;
+  max-width: 520px; margin: 0 auto;
+  padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
 }
 .feedback.good .feedback-panel { background: var(--green-soft); }
 .feedback.bad .feedback-panel { background: var(--red-soft); }
@@ -377,7 +381,10 @@ button { font-family: inherit; }
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 35;
   background: #fff; border-top: 2px solid var(--line);
 }
-.checkbar-inner { max-width: 520px; margin: 0 auto; padding: 14px 16px; display: flex; gap: 10px; }
+.checkbar-inner {
+  max-width: 520px; margin: 0 auto; display: flex; gap: 10px;
+  padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+}
 
 /* ---------- results / celebration ---------- */
 

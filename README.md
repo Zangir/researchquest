@@ -37,13 +37,16 @@ python3 -m http.server 8080   # → http://localhost:8080
 
 ## Tests
 
-70 unit + integration + content-integrity tests run on macOS's built-in JavaScriptCore (no Node needed):
+Two layers, zero dependencies:
 
 ```bash
-tests/run.sh
+tests/run.sh       # 83 unit/integration/content tests on macOS JavaScriptCore (no Node)
+tests/e2e-run.sh   # browser E2E: headless Chrome drives the real UI, 48 checks
 ```
 
-Covered: session engine (grading all 6 exercise types, requeue, hearts, rewards), spaced-repetition scheduler, streak/freeze logic, economy, badges, placement banding, mentor Q&A flows, teacher analytics, demo seeder, and integrity checks over all 90 curriculum exercises (unique ids, valid answers, concept coverage, self-grading sanity).
+The jsc suite covers: session engine (grading all 6 exercise types, requeue, hearts, rewards), spaced-repetition scheduler (incl. one-box-per-session rule and failed-session recording), streak/freeze logic, economy, badges, placement banding, mentor Q&A flows, teacher analytics, demo seeder, path-unlock ordering, and integrity checks over all 90 curriculum exercises (unique ids, valid answers, concept coverage, self-grading sanity, answer-position variety).
+
+The E2E clicks through the complete journey in a real browser: signup → placement (with deliberate mistakes) → path → full lesson → spaced-repetition review → mentor question → teacher dashboard, drill-down and reply → student unread → persistence across reload.
 
 ## Architecture
 

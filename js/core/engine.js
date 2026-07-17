@@ -62,10 +62,14 @@
     return entry ? entry.ex : null;
   };
 
-  /** Fraction 0..1 for the progress bar (first-try items resolved / planned). */
+  /**
+   * Fraction 0..1 for the progress bar. Counts RESOLVED exercises (left the
+   * queue), so requeued misses keep the bar honest instead of hitting 100%
+   * while retries are still pending.
+   */
   Engine.progress = function (s) {
     if (!s.totalPlanned) return 1;
-    return Util.clamp(s.results.length / s.totalPlanned, 0, 1);
+    return Util.clamp((s.totalPlanned - s.queue.length) / s.totalPlanned, 0, 1);
   };
 
   /**

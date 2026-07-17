@@ -310,6 +310,31 @@
   };
 
   /**
+   * Record a session's first-try results into SRS + the mistake log.
+   * One box movement per concept per session (a concept seen in three
+   * exercises must not jump three boxes in one sitting); a concept counts as
+   * correct only if every first-try answer for it was correct.
+   * Also called for FAILED sessions (exam under pass mark, hearts exhausted)
+   * so weak concepts still come back sooner and teachers still see them.
+   */
+  Store.recordSessionSrs = function (user, session, now) {
+    now = now || Date.now();
+    var perConcept = {};
+    for (var i = 0; i < session.results.length; i++) {
+      var r = session.results[i];
+      if (!r.concept) continue;
+      if (!(r.concept in perConcept)) perConcept[r.concept] = true;
+      if (!r.correct) {
+        perConcept[r.concept] = false;
+        user.mistakes[r.concept] = (user.mistakes[r.concept] || 0) + 1;
+      }
+    }
+    for (var cid in perConcept) {
+      SRS.record(user.srs, cid, perConcept[cid], now);
+    }
+  };
+
+  /**
    * Grant a completed session's rewards to the user and update streak,
    * activity log, counters, badges. Returns {xp, crystals, perfect, accuracy,
    * streak, newBadges:[badge]}.
@@ -326,14 +351,7 @@
     var day = Util.dayKey(now);
     user.activity[day] = (user.activity[day] || 0) + rewards.xp;
 
-    // SRS + mistake log from first-try results
-    for (var i = 0; i < session.results.length; i++) {
-      var r = session.results[i];
-      if (r.concept) {
-        SRS.record(user.srs, r.concept, r.correct, now);
-        if (!r.correct) user.mistakes[r.concept] = (user.mistakes[r.concept] || 0) + 1;
-      }
-    }
+    Store.recordSessionSrs(user, session, now);
 
     if (nodeId) Store.setNodeDone(user, nodeId, rewards.accuracy, now);
 
@@ -384,7 +402,8 @@
     if (user.economy.crystals >= 100) grant("crystals100");
     if (user.counters.reviews >= 5) grant("reviewer");
     if (user.counters.questions >= 1) grant("curious");
-    if (user.placement) grant("placement");
+    // Pathfinder is for actually taking the quiz, not skipping it.
+    if (user.placement && user.placement.total > 0) grant("placement");
     return earned;
   };
 
@@ -400,7 +419,8 @@
       p.bestScore = Math.max(p.bestScore, 100);
       user.progress[outcome.skipLessons[i]] = p;
     }
-    var badge = Store.grantBadge(user, "placement", now);
+    var badge = outcome.total > 0 ? Store.grantBadge(user, "placement", now) : null;
+    Store.checkBadges(user, null, null, now); // e.g. crystals100 via placement reward
     Store.save();
     return badge;
   };

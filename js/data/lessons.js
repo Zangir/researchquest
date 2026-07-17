@@ -309,9 +309,9 @@
           type: "truefalse",
           concept: "research-question",
           lesson: "l2",
-          statement: "Once you write your research question, you are never allowed to change it.",
-          answer: false,
-          explain: "False. RQs evolve as research progresses — refining or even changing your question is a normal, accepted part of the process."
+          statement: "You are allowed to refine — or even completely change — your research question as your research progresses.",
+          answer: true,
+          explain: "True! RQs evolve as research progresses — refining or changing your question is a normal, accepted part of the process."
         }
       ]
     },
@@ -597,9 +597,9 @@
           type: "truefalse",
           concept: "academic-integrity",
           lesson: "l4",
-          statement: "Your supervisor is allowed to correct and rewrite weak paragraphs in your final draft.",
-          answer: false,
-          explain: "False. Supervisors may comment (in writing, on one draft) but never edit, correct or rewrite. The work must stay authentically yours."
+          statement: "Your supervisor may give written comments on one full draft — but may never rewrite or correct your text.",
+          answer: true,
+          explain: "True! Supervisors comment in writing on exactly one draft; editing, correcting or rewriting is forbidden. The work must stay authentically yours."
         },
         {
           id: "l4e9",

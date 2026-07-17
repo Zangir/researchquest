@@ -34,6 +34,7 @@ cat \
   tests/test-store.js \
   tests/test-content.js \
   tests/test-teacher-demo.js \
+  tests/test-flows.js \
   > "$BUNDLE"
 
 echo "testSummary();" >> "$BUNDLE"
