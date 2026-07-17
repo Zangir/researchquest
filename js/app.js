@@ -1,0 +1,221 @@
+/* ResearchQuest — router, HUD, tab bar, bootstrap */
+(function (global) {
+  "use strict";
+
+  var Util = global.RQ.Util;
+  var Store = global.RQ.Store;
+  var SRS = global.RQ.SRS;
+  var Player = global.RQ.Player;
+
+  var App = {};
+  global.RQ.App = App;
+
+  App.go = function (hash) {
+    if (location.hash === hash) App.render();
+    else location.hash = hash;
+  };
+
+  App.toast = function (msg) {
+    var toastEl = document.getElementById("toast");
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(App._toastTimer);
+    App._toastTimer = setTimeout(function () {
+      toastEl.classList.remove("show");
+    }, 2200);
+  };
+
+  /* ---------- chrome (HUD + tabs) ---------- */
+
+  function hudHtml(user) {
+    if (!user) return "";
+    if (user.role === "teacher") {
+      return (
+        '<div class="hud"><div class="hud-inner">' +
+        '<span class="hud-brand">🐦‍⬛ ResearchQuest</span>' +
+        '<span class="grow"></span>' +
+        '<span class="hud-stat">' + user.avatar + " " + Util.escapeHtml(user.name) + "</span>" +
+        "</div></div>"
+      );
+    }
+    var now = Date.now();
+    var hearts = Store.heartsNow(user, now);
+    var streak = Store.streakAlive(user, now);
+    return (
+      '<div class="hud"><div class="hud-inner">' +
+      '<span class="hud-stat streak" title="Day streak"><span class="ico">🔥</span>' + streak + "</span>" +
+      '<span class="hud-stat crystals" title="Crystals"><span class="ico">💎</span>' + user.economy.crystals + "</span>" +
+      '<span class="hud-stat" title="Total XP" style="color:var(--gold-dark)"><span class="ico">⚡</span>' + user.economy.xp + "</span>" +
+      '<span class="hud-stat hearts" title="Hearts — refill 1/hour"><span class="ico">❤️</span>' + hearts + "</span>" +
+      "</div></div>"
+    );
+  }
+
+  function tabsHtml(user, route) {
+    if (!user) return "";
+    function tab(hash, ico, label, active, dot) {
+      return (
+        '<button class="tab' + (active ? " active" : "") + '" data-go="' + hash + '">' +
+        (dot ? '<span class="dot"></span>' : "") +
+        '<span class="ico">' + ico + "</span>" + label + "</button>"
+      );
+    }
+    var html = '<nav class="tabbar"><div class="tabbar-inner">';
+    if (user.role === "teacher") {
+      html +=
+        tab("#/teacher", "🏫", "Class", route.indexOf("teacher") === 1 && route.indexOf("inbox") === -1) +
+        tab("#/teacher-inbox", "📥", "Inbox", route.indexOf("teacher-inbox") !== -1, Store.openThreadsForTeacher(Store.teacherClasses(user.id).map(function (c) { return c.code; })) > 0) +
+        tab("#/teacher-profile", "👤", "Profile", route.indexOf("teacher-profile") !== -1);
+    } else {
+      var due = SRS.dueCount(user.srs, Date.now());
+      html +=
+        tab("#/home", "🗺️", "Learn", route === "#/home") +
+        tab("#/review", "🧠", "Practice", route === "#/review", due > 0) +
+        tab("#/mentor", "💬", "Mentor", route === "#/mentor", Store.unreadForStudent(user.id) > 0) +
+        tab("#/profile", "👤", "Profile", route === "#/profile");
+    }
+    return html + "</div></nav>";
+  }
+
+  /* ---------- routes ---------- */
+
+  function findNode(nodeId) {
+    var nodes = global.RQ_DATA.chapter.nodes;
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].id === nodeId) return nodes[i];
+    }
+    return null;
+  }
+
+  function modeForNode(node) {
+    if (node.kind === "exam") return "exam";
+    if (node.kind === "gate" || node.kind === "applied") return "practice";
+    return "lesson";
+  }
+
+  App.render = function () {
+    var root = document.getElementById("app");
+    var route = location.hash || "#/";
+    var user = Store.currentUser();
+    var content = document.createElement("div");
+    var inSession = route.indexOf("#/lesson/") === 0 || route.indexOf("#/session/") === 0 || route === "#/placement";
+
+    // Auth guard
+    if (!user && route !== "#/" && route !== "#/new") {
+      location.hash = "#/";
+      return;
+    }
+
+    root.innerHTML = "";
+    if (!inSession && user) root.insertAdjacentHTML("beforeend", hudHtml(user));
+    root.appendChild(content);
+
+    if (route === "#/" || route === "") {
+      if (user) return App.go(user.role === "teacher" ? "#/teacher" : "#/home");
+      global.RQ.VAuth.welcome(content);
+    } else if (route === "#/new") {
+      global.RQ.VAuth.create(content);
+    } else if (route === "#/placement-intro") {
+      global.RQ.VAuth.placementIntro(content);
+    } else if (route === "#/placement") {
+      var placementNode = {
+        id: "placement",
+        title: global.RQ_DATA.placement.title,
+        exercises: global.RQ_DATA.placement.exercises
+      };
+      Player.start(placementNode, "placement", content);
+    } else if (route.indexOf("#/lesson/") === 0) {
+      var nodeId = route.slice("#/lesson/".length);
+      var node = findNode(nodeId);
+      if (!node) return App.go("#/home");
+      var mode = modeForNode(node);
+      if (global.RQ.Engine.HEART_MODES[mode] && Store.heartsNow(user) <= 0) {
+        App.toast("💔 No hearts! Practice to earn one.");
+        return App.go("#/review");
+      }
+      Player.start(node, mode, content);
+    } else if (route === "#/session/review" || route === "#/session/free") {
+      var exercises = global.RQ.VStudent.buildReviewExercises(user, route === "#/session/free");
+      if (!exercises.length) return App.go("#/review");
+      Player.start({ id: null, title: "Review", exercises: exercises }, "review", content);
+    } else if (route === "#/home") {
+      if (user.role === "teacher") return App.go("#/teacher");
+      if (!user.placement) return App.go("#/placement-intro");
+      global.RQ.VStudent.home(content);
+    } else if (route === "#/review") {
+      global.RQ.VStudent.review(content);
+    } else if (route === "#/profile") {
+      global.RQ.VStudent.profile(content);
+    } else if (route === "#/mentor") {
+      global.RQ.VStudent.mentor(content);
+    } else if (route.indexOf("#/thread/") === 0) {
+      global.RQ.VStudent.thread(content, route.slice("#/thread/".length));
+    } else if (route === "#/teacher") {
+      if (user.role !== "teacher") return App.go("#/home");
+      global.RQ.VTeacher.dashboard(content);
+    } else if (route.indexOf("#/teacher-student/") === 0) {
+      global.RQ.VTeacher.studentDetail(content, route.slice("#/teacher-student/".length));
+    } else if (route === "#/teacher-inbox") {
+      global.RQ.VTeacher.inbox(content);
+    } else if (route === "#/teacher-profile") {
+      renderTeacherProfile(content);
+    } else {
+      App.go("#/");
+      return;
+    }
+
+    if (!inSession && user) root.insertAdjacentHTML("beforeend", tabsHtml(user, route));
+    root.querySelectorAll(".tab").forEach(function (tabBtn) {
+      tabBtn.onclick = function () {
+        App.go(tabBtn.getAttribute("data-go"));
+      };
+    });
+  };
+
+  function renderTeacherProfile(el) {
+    var user = Store.currentUser();
+    var classes = Store.teacherClasses(user.id);
+    el.innerHTML =
+      '<div class="shell">' +
+      '<div class="center mt16"><div class="avatar-big">' + user.avatar + "</div>" +
+      '<h1 class="screen-title">' + Util.escapeHtml(user.name) + "</h1>" +
+      '<span class="pill violet">Teacher</span></div>' +
+      '<div class="card mt24"><b>Your classes</b>' +
+      classes
+        .map(function (c) {
+          return (
+            '<div class="list-tile mt8"><span class="ico">🏫</span><div class="grow"><b>' +
+            Util.escapeHtml(c.name) + '</b><div class="muted small">' + Store.classStudents(c.code).length +
+            ' students</div></div><span class="pill violet" style="letter-spacing:.1em">' + c.code + "</span></div>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      '<button class="btn ghost mt24" id="switchProfile">Switch profile</button>' +
+      "</div>";
+    el.querySelector("#switchProfile").onclick = function () {
+      Store.logout();
+      App.go("#/");
+    };
+  }
+
+  /* ---------- boot ---------- */
+
+  App.boot = function () {
+    Store.init(window.localStorage);
+    global.RQ.Demo.seed();
+    Store.onChange(function () {
+      /* re-render happens on navigation; HUD numbers refresh there */
+    });
+    window.addEventListener("hashchange", App.render);
+    App.render();
+  };
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", App.boot);
+    } else {
+      App.boot();
+    }
+  }
+})(typeof window !== "undefined" ? window : globalThis);

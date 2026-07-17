@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="ResearchQuest — learn research skills for the IB Extended Essay through bite-size, gamified lessons. Duolingo-style learning for young researchers.">
+  <meta name="theme-color" content="#6d5ae6">
+  <title>ResearchQuest — learn to research, one quest at a time</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💎</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div id="app" aria-live="polite"></div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <!-- core (order matters: util → srs → engine → store → teacher → demo) -->
+  <script src="js/core/util.js"></script>
+  <script src="js/core/srs.js"></script>
+  <script src="js/core/engine.js"></script>
+  <script src="js/core/store.js"></script>
+  <script src="js/core/teacher.js"></script>
+
+  <!-- curriculum data -->
+  <script src="js/data/concepts.js"></script>
+  <script src="js/data/lessons.js"></script>
+  <script src="js/data/chapter.js"></script>
+
+  <!-- demo seed (needs data) -->
+  <script src="js/core/demo.js"></script>
+
+  <!-- ui -->
+  <script src="js/ui/player.js"></script>
+  <script src="js/ui/views-auth.js"></script>
+  <script src="js/ui/views-student.js"></script>
+  <script src="js/ui/views-teacher.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
