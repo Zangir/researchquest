@@ -39,7 +39,7 @@ CHROME_PID=$!
 
 VERDICT=""
 for _ in $(seq 1 90); do
-  VERDICT=$(grep -o "__e2e__/[A-Za-z0-9_.%-]*" "$LOG" | head -1)
+  VERDICT=$(grep -o '__e2e__/[^ "]*' "$LOG" | head -1)
   [ -n "$VERDICT" ] && break
   if ! kill -0 "$CHROME_PID" 2>/dev/null; then
     echo "Chrome exited before reporting a verdict"

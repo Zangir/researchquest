@@ -141,6 +141,9 @@
       : "";
 
     switch (ex.type) {
+      case "info":
+        body = renderInfo(ex);
+        break;
       case "mcq":
       case "scenario":
         body = renderChoices(ex.choices, true);
@@ -151,6 +154,9 @@
         break;
       case "fillblank":
         body = renderFillblank(ex);
+        break;
+      case "typein":
+        body = renderTypein(ex);
         break;
       case "match":
         body = renderMatch(ex);
@@ -183,6 +189,25 @@
 
     wireExercise(container, ex);
   };
+
+  function renderInfo(ex) {
+    return (
+      '<div class="learn-card">' +
+      '<div class="learn-icon">' + (ex.icon || "📖") + "</div>" +
+      '<div class="learn-title">' + Util.escapeHtml(ex.title || "") + "</div>" +
+      '<div class="learn-text">' + Util.escapeHtml(ex.text || "").replace(/\n/g, "<br><br>") + "</div>" +
+      "</div>"
+    );
+  }
+
+  function renderTypein(ex) {
+    var field = ex.open
+      ? '<textarea id="typeinInput" class="typein-input" rows="3" autocomplete="off" spellcheck="false" placeholder="' +
+        Util.escapeHtml(ex.placeholder || "Write your answer…") + '"></textarea>'
+      : '<input id="typeinInput" class="typein-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' +
+        Util.escapeHtml(ex.placeholder || "Type your answer…") + '">';
+    return '<div class="typein-wrap">' + field + "</div>";
+  }
 
   function renderChoices(choices, shuffled) {
     // Display order is shuffled but data-idx keeps the AUTHORED index, so
@@ -265,7 +290,31 @@
       }
     };
 
-    if (ex.type === "mcq" || ex.type === "scenario" || ex.type === "truefalse") {
+    if (ex.type === "info") {
+      checkBtn.textContent = "Continue";
+      checkBtn.disabled = false;
+      S.answer = true;
+      S.keyHandler = function (e) {
+        if (e.key === "Enter" && !S.submitted) checkBtn.click();
+      };
+    } else if (ex.type === "typein") {
+      var input = container.querySelector("#typeinInput");
+      input.oninput = function () {
+        S.answer = input.value;
+        checkBtn.disabled = input.value.trim().length === 0;
+      };
+      // Enter submits from inside the field (the global handler ignores
+      // events originating in inputs).
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !checkBtn.disabled && !S.submitted) {
+          e.preventDefault();
+          checkBtn.click();
+        }
+      });
+      setTimeout(function () {
+        input.focus();
+      }, 50);
+    } else if (ex.type === "mcq" || ex.type === "scenario" || ex.type === "truefalse") {
       var choices = container.querySelectorAll(".choice");
       choices.forEach(function (btn) {
         btn.onclick = function () {
@@ -404,6 +453,12 @@
     var event = Engine.submit(S.session, S.answer);
     S.submitted = event;
 
+    // Theory cards advance silently — no banner, no sound, no heart writes.
+    if (event.info) {
+      if (S.session.done) return Player.renderResults(container);
+      return Player.renderExercise(container);
+    }
+
     // Persist heart loss immediately for heart modes.
     if (S.session.hearts != null) {
       var user = Store.currentUser();
@@ -451,7 +506,14 @@
     }
 
     var detail = "";
-    if (!event.correct && ex.type !== "match" && event.correctText) {
+    if (!event.correct && ex.type === "typein" && ex.open) {
+      // Open answers fail on rubric checks — show which ones, as coaching.
+      var failed = Engine.evaluateChecks(ex.checks, S.answer).failed;
+      detail +=
+        '<div class="feedback-explain"><b>Almost — check:</b><br>' +
+        failed.map(function (h) { return "• " + Util.escapeHtml(h); }).join("<br>") +
+        "</div>";
+    } else if (!event.correct && ex.type !== "match" && event.correctText) {
       detail += '<div class="feedback-explain"><b>Answer:</b> ' + Util.escapeHtml(event.correctText) + "</div>";
     }
     if (event.explain) {

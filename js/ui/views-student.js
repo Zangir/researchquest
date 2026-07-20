@@ -30,71 +30,168 @@
     return states;
   };
 
+  function nodeHtml(node, state, index, user) {
+    var cls = state === "done" ? "completed" : state;
+    if (node.kind === "gate" || node.kind === "applied") cls += " special";
+    if (node.kind === "exam") cls += " exam";
+
+    var stateIco = state === "done" ? "✓" : state === "locked" ? "🔒" : node.kind === "exam" ? "⚔️" : "★";
+    var offset = [0, -60, 60, 0, -60, 60, 0, 0][index % 8];
+    var bubble = state === "available" ? '<div class="start-bubble" style="left:50%">START</div>' : "";
+    var progressNote = "";
+    var p = user.progress[node.id];
+    if (p && p.status === "done") {
+      progressNote = p.testedOut ? "tested out" : "best " + p.bestScore + "%";
+    }
+
+    return (
+      (index > 0 ? '<div class="path-connector"></div>' : "") +
+      '<div class="path-node-wrap"><div style="position:relative;transform:translateX(' + offset + 'px)">' +
+      bubble +
+      '<button class="path-node ' + cls + '" data-node="' + node.id + '" ' +
+      (state === "locked" ? "disabled" : "") + ' aria-label="' + Util.escapeHtml(node.title) + '">' +
+      "<span>" + node.icon + "</span>" +
+      '<span class="state-ico">' + stateIco + "</span>" +
+      "</button>" +
+      '<div class="path-label">' + Util.escapeHtml(node.title) +
+      (progressNote ? '<div class="sub">' + progressNote + "</div>" : "") +
+      "</div>" +
+      "</div></div>"
+    );
+  }
+
+  function chapterBanner(course, chapter, idx) {
+    var outcomes = chapter.outcomes || { knowledge: [], skills: [] };
+    var keywords = chapter.keywords || [];
+    return (
+      '<div class="unit-banner" style="background:' + course.color + ';box-shadow:0 4px 0 rgba(0,0,0,.22)">' +
+      '<div class="row"><h2 class="grow">' + chapter.icon + " " + Util.escapeHtml(chapter.title) + "</h2>" +
+      '<button class="course-chip" data-goals="' + chapter.id + '">🎯 Goals</button></div>' +
+      "<p>" + Util.escapeHtml(chapter.tagline || "") + "</p>" +
+      '<div class="outcomes-panel hidden" id="goals-' + chapter.id + '">' +
+      "<h4>You will know</h4><ul>" +
+      outcomes.knowledge.map(function (k) { return "<li>" + Util.escapeHtml(k) + "</li>"; }).join("") +
+      "</ul><h4>You will be able to</h4><ul>" +
+      outcomes.skills.map(function (s) { return "<li>" + Util.escapeHtml(s) + "</li>"; }).join("") +
+      "</ul><h4>Keywords</h4>" +
+      '<div class="keyword-chips">' +
+      keywords.map(function (kw) { return "<span>" + Util.escapeHtml(kw) + "</span>"; }).join("") +
+      "</div></div></div>"
+    );
+  }
+
   VStudent.home = function (el) {
     var user = Store.currentUser();
     var data = global.RQ_DATA;
-    var nodes = data.chapter.nodes;
+    var course = data.courseById[user.activeCourse];
+    if (!course) {
+      global.RQ.App.go("#/courses");
+      return;
+    }
+    var nodes = data.courseNodes(course.id);
     var states = VStudent.nodeStates(user, nodes);
     var due = SRS.dueCount(user.srs, Date.now());
 
-    var pathHtml = "";
-    for (var i = 0; i < nodes.length; i++) {
-      var node = nodes[i];
-      var state = states[i];
-      var cls = state === "done" ? "completed" : state;
-      if (node.kind === "gate" || node.kind === "applied") cls += " special";
-      if (node.kind === "exam") cls += " exam";
-
-      var stateIco = state === "done" ? "✓" : state === "locked" ? "🔒" : node.kind === "exam" ? "⚔️" : "★";
-      var offset = [0, -60, 60, 0, -60, 60, 0, 0][i % 8];
-      var bubble = state === "available" ? '<div class="start-bubble" style="left:50%">START</div>' : "";
-      var progressNote = "";
-      var p = user.progress[node.id];
-      if (p && p.status === "done") {
-        progressNote = p.testedOut ? "tested out" : "best " + p.bestScore + "%";
-      }
-
-      pathHtml +=
-        (i > 0 ? '<div class="path-connector"></div>' : "") +
-        '<div class="path-node-wrap"><div style="position:relative;transform:translateX(' + offset + 'px)">' +
-        bubble +
-        '<button class="path-node ' + cls + '" data-node="' + node.id + '" ' +
-        (state === "locked" ? "disabled" : "") + ' aria-label="' + Util.escapeHtml(node.title) + '">' +
-        "<span>" + node.icon + "</span>" +
-        '<span class="state-ico">' + stateIco + "</span>" +
-        "</button>" +
-        '<div class="path-label">' + Util.escapeHtml(node.title) +
-        (progressNote ? '<div class="sub">' + progressNote + "</div>" : "") +
-        "</div>" +
-        "</div></div>";
-    }
-
     var reviewBanner =
       due > 0
-        ? '<button class="card row mt8" id="reviewBanner" style="width:100%;cursor:pointer;border-color:var(--teal);text-align:left">' +
+        ? '<button class="card row mt8" id="reviewBanner" style="width:100%;cursor:pointer;border-color:var(--teal);text-align:left;margin-bottom:8px">' +
           '<span style="font-size:28px">🧠</span><div class="grow"><b>' + due + " concept" + (due > 1 ? "s" : "") +
           ' ready for review</b><div class="muted small">Beat the forgetting curve — earn 💎 and a ❤️</div></div><span>›</span></button>'
         : "";
 
+    var body = "";
+    var flat = 0;
+    for (var c = 0; c < course.chapters.length; c++) {
+      var chapter = course.chapters[c];
+      body += chapterBanner(course, chapter, c);
+      body += '<div class="path">';
+      for (var n = 0; n < chapter.nodes.length; n++, flat++) {
+        body += nodeHtml(chapter.nodes[n], states[flat], n, user);
+      }
+      body += "</div>";
+    }
+
     el.innerHTML =
       '<div class="shell">' +
-      '<div class="unit-banner"><h2>' + Util.escapeHtml(data.chapter.title) + "</h2><p>" +
-      Util.escapeHtml(data.chapter.tagline) + "</p></div>" +
+      '<div class="row" style="margin:4px 0 10px">' +
+      '<span style="font-size:26px">' + course.icon + "</span>" +
+      '<b class="grow" style="font-size:16px">' + Util.escapeHtml(course.title) + "</b>" +
+      '<button class="btn ghost slim" id="switchCourse" style="text-transform:none;letter-spacing:0">🔁 Courses</button>' +
+      "</div>" +
       reviewBanner +
-      '<div class="path">' + pathHtml + "</div>" +
+      body +
       "</div>";
 
     el.querySelectorAll(".path-node").forEach(function (btn) {
       btn.onclick = function () {
-        var nodeId = btn.getAttribute("data-node");
-        global.RQ.App.go("#/lesson/" + nodeId);
+        global.RQ.App.go("#/lesson/" + btn.getAttribute("data-node"));
       };
     });
+    el.querySelectorAll("[data-goals]").forEach(function (btn) {
+      btn.onclick = function () {
+        var panel = el.querySelector("#goals-" + btn.getAttribute("data-goals"));
+        if (panel) panel.classList.toggle("hidden");
+      };
+    });
+    var switchBtn = el.querySelector("#switchCourse");
+    if (switchBtn)
+      switchBtn.onclick = function () {
+        global.RQ.App.go("#/courses");
+      };
     var rb = el.querySelector("#reviewBanner");
     if (rb)
       rb.onclick = function () {
         global.RQ.App.go("#/review");
       };
+  };
+
+  /* ================= COURSE PICKER ================= */
+
+  VStudent.coursePicker = function (el) {
+    var user = Store.currentUser();
+    var data = global.RQ_DATA;
+
+    var cards = data.courses
+      .map(function (course) {
+        var nodes = data.courseNodes(course.id);
+        var done = 0;
+        for (var i = 0; i < nodes.length; i++) {
+          var p = user.progress[nodes[i].id];
+          if (p && p.status === "done") done += 1;
+        }
+        var pct = Util.pct(done, nodes.length);
+        var lessons = nodes.filter(function (n) { return n.kind === "lesson"; }).length;
+        return (
+          '<button class="course-card" data-course="' + course.id + '">' +
+          '<span class="cicon" style="background:' + course.color + '22;border:2px solid ' + course.color + '">' + course.icon + "</span>" +
+          '<span class="grow"><h3>' + Util.escapeHtml(course.title) + "</h3>" +
+          "<p>" + Util.escapeHtml(course.tagline) + "</p>" +
+          '<span class="cprog" style="color:' + course.color + '">' +
+          course.chapters.length + " chapters · " + lessons + " lessons · " +
+          (pct > 0 ? pct + "% done" : "start now") + "</span></span>" +
+          '<span style="color:var(--muted);font-size:20px">›</span>' +
+          "</button>"
+        );
+      })
+      .join("");
+
+    el.innerHTML =
+      '<div class="shell">' +
+      '<h1 class="screen-title">📚 Choose your course</h1>' +
+      '<p class="screen-sub">Three journeys, one goal: make you a real researcher. Progress is saved in all of them.</p>' +
+      cards +
+      "</div>";
+
+    el.querySelectorAll(".course-card").forEach(function (btn) {
+      btn.onclick = function () {
+        var courseId = btn.getAttribute("data-course");
+        Store.setActiveCourse(user, courseId);
+        var course = data.courseById[courseId];
+        // The EE course opens with the placement quiz on first visit.
+        if (course.hasPlacement && !user.placement) global.RQ.App.go("#/placement-intro");
+        else global.RQ.App.go("#/home");
+      };
+    });
   };
 
   /* ================= REVIEW hub ================= */
@@ -327,9 +424,9 @@
           .join("")
       : '<div class="card center"><div style="font-size:40px">🐦‍⬛</div><p class="muted small mt8">No questions yet. Stuck on anything? Your mentor is one message away.</p></div>';
 
-    var lessonOptions = data.lessons
+    var lessonOptions = (data.lessonsAll || [])
       .map(function (lesson) {
-        return '<option value="' + lesson.id + '">' + Util.escapeHtml(lesson.title) + "</option>";
+        return '<option value="' + lesson.id + '">' + lesson.courseIcon + " " + Util.escapeHtml(lesson.title) + "</option>";
       })
       .join("");
 

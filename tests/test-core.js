@@ -181,6 +181,55 @@
     assert(!Engine.grade(ex, { mistakes: 2 }));
   });
 
+  test("grade: typein closed — case/space tolerant, accept list, numeric commas", function () {
+    var ex = { type: "typein", answer: "paraphrase", accept: ["paraphrasing"] };
+    assert(Engine.grade(ex, "Paraphrase"));
+    assert(Engine.grade(ex, "  paraphrasing  "));
+    assert(Engine.grade(ex, "paraphrase."), "trailing period tolerated");
+    assert(!Engine.grade(ex, "quotation"));
+    var num = { type: "typein", answer: "4000", accept: ["4,000"] };
+    assert(Engine.grade(num, "4000"));
+    assert(Engine.grade(num, "4,000"));
+    assert(!Engine.grade(num, "400"));
+  });
+
+  test("grade: typein open — rubric checks with hints", function () {
+    var ex = {
+      type: "typein",
+      open: true,
+      checks: [
+        { kind: "regex", pattern: "^(to what extent|how)", flags: "i", hint: "start with a stem" },
+        { kind: "includes", s: "?", hint: "end with ?" },
+        { kind: "minWords", n: 6, hint: "6+ words" }
+      ]
+    };
+    assert(Engine.grade(ex, "To what extent does homework improve grades?"));
+    assert(!Engine.grade(ex, "Homework is bad"));
+    var res = Engine.evaluateChecks(ex.checks, "Homework is bad");
+    assertEq(res.failed.length, 3, "all three hints returned");
+    assertEq(res.failed[0], "start with a stem");
+    var numCheck = Engine.evaluateChecks([{ kind: "number", min: 4, max: 6, hint: "between 4 and 6" }], "5");
+    assert(numCheck.pass, "number check in range");
+    assert(!Engine.evaluateChecks([{ kind: "maxWords", n: 3, hint: "short" }], "one two three four").pass);
+  });
+
+  test("info cards: always pass, never scored, never cost hearts", function () {
+    assert(Engine.grade({ type: "info" }, null));
+    var s = Engine.createSession(
+      [{ id: "i1", type: "info", title: "T", text: "..." }, mcq("m1")],
+      "lesson",
+      { hearts: 5 }
+    );
+    var ev = Engine.submit(s, null);
+    assert(ev.correct && ev.info, "info event flagged");
+    assertEq(s.results.length, 0, "info not in results");
+    assertEq(s.hearts, 5);
+    Engine.submit(s, 0);
+    assert(s.done);
+    assertEq(Engine.accuracy(s), 100, "accuracy over graded items only");
+    assert(Engine.rewards(s, 0).perfect, "info doesn't break perfect");
+  });
+
   test("lesson flow: wrong answers requeue and cost a heart", function () {
     var s = Engine.createSession([mcq("m1", "a"), mcq("m2", "b")], "lesson", { hearts: 5 });
     assertEq(Engine.current(s).id, "m1");

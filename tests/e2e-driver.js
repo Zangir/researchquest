@@ -77,6 +77,20 @@
     var ex = RQ.Player.currentExercise();
     if (!ex) fail("no current exercise");
     switch (ex.type) {
+      case "info": {
+        $("#checkBtn").click(); // "Continue" — theory card, no grading
+        break;
+      }
+      case "typein": {
+        var input = $("#typeinInput");
+        if (!input) fail("typein input missing for " + ex.id);
+        var val = correct ? (ex.open ? RQ.Demo.passingOpenAnswer(ex) : ex.answer) : "zz";
+        input.value = val;
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        await tick(15);
+        $("#checkBtn").click();
+        break;
+      }
       case "mcq":
       case "scenario":
       case "truefalse": {
@@ -151,13 +165,18 @@
     await tick(30);
   }
 
-  /** Play the whole active session; wrongPlan maps 0-based question index → true for a deliberate first-try mistake. */
+  /** Play the whole active session; wrongPlan maps 0-based question index → true for a deliberate first-try mistake. Info cards advance without feedback. */
   async function playSession(wrongPlan) {
     var firstTryIndex = 0;
     var seenIds = {};
     var guard = 0;
-    while (RQ.Player.currentExercise() && guard++ < 200) {
+    while (RQ.Player.currentExercise() && guard++ < 300) {
       var ex = RQ.Player.currentExercise();
+      if (ex.type === "info") {
+        await answerCurrent(true);
+        await tick(30); // no feedback banner — next exercise renders directly
+        continue;
+      }
       var isRetry = !!seenIds[ex.id];
       seenIds[ex.id] = true;
       var wantWrong = !isRetry && wrongPlan && wrongPlan[firstTryIndex];
@@ -165,7 +184,7 @@
       await answerCurrent(!wantWrong);
       await clickContinue();
     }
-    if (guard >= 200) fail("session did not terminate");
+    if (guard >= 300) fail("session did not terminate");
     return firstTryIndex;
   }
 
@@ -197,8 +216,14 @@
     $("#fCode").value = "quest1";
     $("#createBtn").click();
     await tick(50);
-    ok(bodyHas("Find your level"), "placement intro shown after signup");
     ok(RQ.Store.currentUser().classCode === "QUEST1", "class code joined (case-insensitive)");
+
+    log("— course picker —");
+    ok($all(".course-card").length === 3, "three courses offered");
+    ok(bodyHas("Academic Writing") && bodyHas("Research → Startup"), "new subjects visible");
+    $all(".course-card")[0].click(); // IB Extended Essay
+    await tick(50);
+    ok(bodyHas("Find your level"), "EE course opens with placement intro");
 
     log("— placement (wrong on Q4 & Q11) —");
     $("#startPl").click();
@@ -267,7 +292,75 @@
     ok(bodyHas("Crystal shop"), "crystal shop renders");
     ok(bodyHas("🔥 1"), "streak of 1 shown");
 
+    log("— quest & portfolio —");
+    clickTab("#/quest");
+    await tick(50);
+    ok(bodyHas("Portfolio strength"), "quest tab renders with strength meter");
+    ok($all(".slot-card").length >= 5, "portfolio placeholder slots listed");
+    var projectSlot = $all(".slot-card").filter(function (s) { return s.textContent.indexOf("Research Project") !== -1; })[0];
+    ok(projectSlot, "research project slot present");
+    projectSlot.click();
+    await tick(50);
+    ok(bodyHas("Step 1 of"), "guided project wizard starts");
+    ok(bodyHas("Pip's tip"), "tutor guidance shown");
+    $all(".choice")[0].click();
+    await tick(20);
+    $("#wizNext").click();
+    await tick(50);
+    ok(bodyHas("Step 2 of"), "wizard advances to step 2");
+    var wizText = $("#wizText");
+    wizText.value = "zz";
+    wizText.dispatchEvent(new Event("input", { bubbles: true }));
+    await tick(20);
+    ok($("#wizNext").disabled, "rubric blocks a too-short answer");
+    wizText.value = "microplastics on Caspian Sea beaches near Aktau";
+    wizText.dispatchEvent(new Event("input", { bubbles: true }));
+    await tick(20);
+    ok(!$("#wizNext").disabled, "live rubric passes a real answer");
+    $("#wizNext").click();
+    await tick(50);
+    ok(bodyHas("Step 3 of"), "wizard progress persists step to step");
+    clickTab("#/quest");
+    await tick(40);
+    ok(bodyHas("In progress — step 3"), "portfolio slot shows wizard progress");
+
+    log("— contests —");
+    var contestSlot = $all(".slot-card").filter(function (s) { return s.textContent.indexOf("Contest Entry") !== -1; })[0];
+    contestSlot.click();
+    await tick(50);
+    ok(bodyHas("Zerde") || bodyHas("Зерде"), "Kazakhstan contests listed");
+    $all("[data-set]")[0].click();
+    await tick(40);
+    ok(bodyHas("preparing"), "contest goal tracked with stages");
+    $("#backBtn").click();
+    await tick(40);
+
+    log("— switch course to Academic Writing —");
+    clickTab("#/home");
+    await tick(40);
+    $("#switchCourse").click();
+    await tick(40);
+    var awCard = $all(".course-card").filter(function (c) { return c.textContent.indexOf("Academic Writing") !== -1; })[0];
+    awCard.click();
+    await tick(50);
+    ok(bodyHas("Choosing Your Topic"), "writing course chapter banner renders");
+    $all("[data-goals]")[0].click();
+    await tick(20);
+    ok(bodyHas("You will know"), "learning outcomes panel reveals");
+    var awNode = $(".path-node.available");
+    ok(awNode, "first writing lesson unlocked");
+    awNode.click();
+    await tick(50);
+    var firstEx = RQ.Player.currentExercise();
+    ok(firstEx && firstEx.type === "info", "lesson opens with a theory card, not a question");
+    await playSession(null);
+    ok(bodyHas("Lesson complete"), "writing lesson (info + typein mix) completes");
+    $("#goHome").click();
+    await tick(50);
+
     log("— switch to teacher —");
+    clickTab("#/profile");
+    await tick(40);
     $("#switchProfile").click();
     await tick(50);
     var rivera = $all(".profile-item").filter(function (p) { return p.textContent.indexOf("Ms. Rivera") !== -1; })[0];
@@ -335,10 +428,10 @@
 
   window.addEventListener("load", function () {
     run().catch(function (e) {
-      var msg = e && e.message ? e.message : String(e);
+      var msg = (e && e.message ? e.message : String(e)) + " [after: " + (steps[steps.length - 1] || "start") + "]";
       if (document.title.indexOf("E2E FAIL") !== 0) {
         document.title = "E2E FAIL: " + msg;
-        signal("FAIL_" + encodeURIComponent(msg).slice(0, 180));
+        signal("FAIL_" + encodeURIComponent(msg).slice(0, 300));
       }
       log(String(e && e.stack ? e.stack : e));
     });

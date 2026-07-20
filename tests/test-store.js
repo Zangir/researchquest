@@ -229,6 +229,85 @@
     assert(u.badges.placement, "placement badge");
   });
 
+  suite("Store: quests & portfolio");
+
+  test("wizard steps save, completion pays out crystals + badge + streak", function () {
+    fresh();
+    var u = Store.createUser({ role: "student", name: "W" }, NOW);
+    var wizard = {
+      id: "wtest",
+      badge: "scientist",
+      crystals: 50,
+      steps: [
+        { id: "s1", kind: "choice" },
+        { id: "s2", kind: "text" },
+        { id: "s3", kind: "checklist" }
+      ]
+    };
+    var r1 = Store.wizardSaveStep(u, wizard, 0, "Environment", NOW);
+    assertEq(r1.state.step, 1);
+    assertEq(r1.finished, false);
+    assertEq(u.economy.crystals, 0, "no payout mid-wizard");
+    Store.wizardSaveStep(u, wizard, 1, "my topic text", NOW);
+    var r3 = Store.wizardSaveStep(u, wizard, 2, "confirmed", NOW);
+    assert(r3.finished, "wizard complete");
+    assert(r3.badge && r3.badge.id === "scientist", "badge granted");
+    assertEq(u.economy.crystals, 50);
+    assertEq(u.streak.count, 1, "wizard completion touches streak");
+    assertEq(Store.wizardState(u, "wtest").answers.s2, "my topic text");
+    // Editing an earlier step later must not re-pay.
+    Store.wizardSaveStep(u, wizard, 1, "edited", NOW);
+    assertEq(u.economy.crystals, 50, "no double payout");
+  });
+
+  test("contest goals: set → advance → drop, with Goal Setter badge", function () {
+    fresh();
+    var u = Store.createUser({ role: "student", name: "C" }, NOW);
+    var badge = Store.setContestGoal(u, "daryn", NOW);
+    assert(badge && badge.id === "goalgetter");
+    assertEq(u.portfolio.contests.daryn.status, "preparing");
+    assertEq(Store.setContestGoal(u, "daryn", NOW), null, "no duplicate goal");
+    Store.advanceContest(u, "daryn", "submitted my project", NOW);
+    assertEq(u.portfolio.contests.daryn.status, "submitted");
+    Store.advanceContest(u, "daryn", null, NOW);
+    assertEq(u.portfolio.contests.daryn.status, "finished");
+    Store.advanceContest(u, "daryn", null, NOW);
+    assertEq(u.portfolio.contests.daryn.status, "finished", "no advance past final stage");
+    Store.dropContestGoal(u, "daryn");
+    assertEq(u.portfolio.contests.daryn, undefined);
+  });
+
+  test("portfolioStrength blends wizards, contests and course milestones", function () {
+    fresh();
+    var u = Store.createUser({ role: "student", name: "P" }, NOW);
+    var slots = [
+      { id: "a", kind: "wizard", wizard: "w1" },
+      { id: "b", kind: "contest" },
+      { id: "c", kind: "auto", node: "exam1" }
+    ];
+    assertEq(Store.portfolioStrength(u, slots), 0);
+    u.portfolio.wizards.w1 = { step: 2, answers: {}, done: false };
+    assertEq(Store.portfolioStrength(u, slots), 17, "started wizard = 0.5/3");
+    u.portfolio.wizards.w1.done = true;
+    u.portfolio.contests.zerde = { status: "submitted" };
+    Store.setNodeDone(u, "exam1", 90, NOW);
+    assertEq(Store.portfolioStrength(u, slots), 92, "1 + 0.75 + 1 of 3");
+  });
+
+  test("legacy users are migrated with activeCourse + portfolio", function () {
+    var backend = Store.memoryBackend();
+    Store.init(backend);
+    var u = Store.createUser({ role: "student", name: "Old" }, NOW);
+    u.placement = { score: 5, total: 12, label: "Investigator", skipLessons: [] };
+    delete u.activeCourse;
+    delete u.portfolio;
+    Store.save();
+    Store.init(backend); // reload from JSON — migration path
+    var migrated = Store.allUsers()[0];
+    assertEq(migrated.activeCourse, "ee", "placed legacy user lands in the EE course");
+    assert(migrated.portfolio && migrated.portfolio.wizards, "portfolio backfilled");
+  });
+
   suite("Store: mentor Q&A");
 
   test("ask → teacher reply → unread → read flow", function () {

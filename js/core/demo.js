@@ -47,8 +47,32 @@
     return session;
   }
 
+  /* Candidate answers for open (rubric-checked) typein exercises — diverse
+   * enough to satisfy any sane check combination. Tests also use this to
+   * prove every open exercise is actually passable. */
+  var OPEN_BANK = [
+    "To what extent does this project help students because it saves time every single day?",
+    "How can our new method help farmers since it measures soil water quickly and cheaply for everyone?",
+    "Why do students sleep less when they watch short videos late at night on school days?",
+    "The new sensor helps farmers to save water because it measures soil moisture every 50 minutes.",
+    "Plastic waste on local beaches harms seabirds, as our class counted 120 items in one hour.",
+    "I noticed that students in my school waste thirty minutes every day queuing for lunch food.",
+    "Our app helps busy students to skip the queue and eat lunch on time every day.",
+    "What is the effect of daily reading practice on vocabulary growth for grade nine students?"
+  ];
+
+  function passingOpenAnswer(ex) {
+    var Engine = global.RQ.Engine;
+    for (var i = 0; i < OPEN_BANK.length; i++) {
+      if (Engine.evaluateChecks(ex.checks || [], OPEN_BANK[i]).pass) return OPEN_BANK[i];
+    }
+    return null; // unsatisfiable — content tests treat this as a failure
+  }
+
   function correctAnswerFor(ex) {
     switch (ex.type) {
+      case "info":
+        return true;
       case "mcq":
       case "scenario":
         return ex.answer;
@@ -56,6 +80,8 @@
         return ex.answer ? 0 : 1;
       case "fillblank":
         return ex.answer;
+      case "typein":
+        return ex.open ? passingOpenAnswer(ex) : ex.answer;
       case "order":
         return ex.correctOrder.slice();
       case "match":
@@ -67,12 +93,15 @@
 
   function wrongAnswerFor(ex) {
     switch (ex.type) {
+      case "info":
+        return true; // theory cards cannot be wrong
       case "mcq":
       case "scenario":
         return (ex.answer + 1) % ex.choices.length;
       case "truefalse":
         return ex.answer ? 1 : 0;
       case "fillblank":
+      case "typein":
         return "__wrong__";
       case "order":
         return ex.correctOrder.slice().reverse();
@@ -82,6 +111,10 @@
         return null;
     }
   }
+
+  Demo.correctAnswerFor = correctAnswerFor;
+  Demo.wrongAnswerFor = wrongAnswerFor;
+  Demo.passingOpenAnswer = passingOpenAnswer;
 
   Demo.seed = function (now) {
     if (Demo.isSeeded()) return null;
@@ -133,7 +166,35 @@
         var reviewNode = { id: null, exercises: nodes[0].exercises.slice(0, 4) };
         simulateSession(student, reviewNode, "review", spec.accuracy, now - 6 * 3600e3, rng);
       }
+      student.activeCourse = "ee";
       students.push(student);
+    }
+
+    // Multi-course + portfolio flavour so the dashboard demos the full story.
+    var startupNodes = data.courseNodes ? data.courseNodes("startup") : [];
+    if (startupNodes.length) {
+      simulateSession(students[1], startupNodes[0], "lesson", 0.85, now - 26 * 3600e3, rng);
+      students[1].activeCourse = "startup";
+    }
+    var wiz = (data.wizards || [])[0];
+    if (wiz) {
+      var aliya = students[0];
+      var demoAnswers = {
+        area: "Health & mind",
+        topic: "how short videos affect my classmates' sleep",
+        rq: "To what extent does late-night short-video use reduce sleep hours among grade 11 students?",
+        rubric: "confirmed",
+        sources: "Academic papers — deep and reliable",
+        evidence1: "Teens using screens after 22:00 sleep about 40 minutes less on average — Sleep Foundation report",
+        evidence2: "In our class survey, 18 of 24 students said they watch videos in bed on school nights — my own data",
+        conclusion: "Based on the published report and my class survey, late-night short videos most likely cut sleep meaningfully for most students.",
+        reflect: "I was surprised how consistent the numbers were. Next time I would survey more classes and compare weekdays with weekends."
+      };
+      for (var wi = 0; wi < wiz.steps.length; wi++) {
+        Store.wizardSaveStep(aliya, wiz, wi, demoAnswers[wiz.steps[wi].id] || "confirmed", now - 5 * 3600e3);
+      }
+      Store.setContestGoal(aliya, "daryn", now - 4 * 3600e3);
+      Store.advanceContest(aliya, "daryn", "", now - 3 * 3600e3);
     }
 
     // Mentor Q&A threads: one answered, one open.

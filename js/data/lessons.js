@@ -25,6 +25,14 @@
       blurb: "Searching vs researching, and what the Extended Essay really is",
       exercises: [
         {
+          id: "l1i1",
+          type: "info",
+          lesson: "l1",
+          icon: "🔍",
+          title: "Searching vs researching",
+          text: "Typing a question into Google and reading one answer — that's searching. Research is different: you ask ONE focused question, gather evidence from several sources, and build your own answer step by step.\nThat's why research is called systematic — it follows a plan, not luck."
+        },
+        {
           id: "l1e1",
           type: "mcq",
           concept: "research",
@@ -35,7 +43,7 @@
             "Investigating how caffeine affects reaction time by testing 30 volunteers and analysing the results",
             "Googling 'does caffeine wake you up' and reading the first result",
             "Asking a friend what they think about coffee",
-            "Copying a Wikipedia paragraph about caffeine into your notes"
+            "Copying an entire Wikipedia paragraph about caffeine into your notes and highlighting it in three colours"
           ],
           answer: 0,
           explain: "Research is systematic: you gather evidence with a method and analyse it to answer a focused question. Quick look-ups and copied paragraphs are just searching."
@@ -50,6 +58,14 @@
           options: ["systematic", "random", "quick", "secret"],
           answer: "systematic",
           explain: "The magic word is systematic — research follows a deliberate method, step by step."
+        },
+        {
+          id: "l1i2",
+          type: "info",
+          lesson: "l1",
+          icon: "📜",
+          title: "Meet the Extended Essay",
+          text: "The Extended Essay (EE) is a mini-university project every IB Diploma student completes: an independent research paper of up to 4,000 words, on a topic YOU choose.\nIt takes about 40 hours, and a teacher called a supervisor guides you — but never writes a word for you."
         },
         {
           id: "l1e3",
@@ -93,7 +109,7 @@
             "To guide you with questions and advice for about 3–5 hours",
             "To write difficult sections of the essay for you",
             "To choose your topic and sources",
-            "To correct your spelling before submission"
+            "To carefully correct your spelling, grammar and punctuation just before the final submission"
           ],
           answer: 0,
           explain: "A supervisor mentors you with questions and feedback for roughly 3–5 hours in total. They may never write, edit or proofread your essay."
@@ -113,6 +129,14 @@
           explain: "These four words will follow you through the whole chapter."
         },
         {
+          id: "l1i3",
+          type: "info",
+          lesson: "l1",
+          icon: "🛤️",
+          title: "Two pathways",
+          text: "Every EE follows one of two pathways. Subject-focused: you explore one IB subject deeply. Interdisciplinary: two subjects team up on one question — like psychology + global politics studying social media.\nYou pick the pathway that fits your question, not the other way round."
+        },
+        {
           id: "l1e8",
           type: "mcq",
           concept: "pathways",
@@ -122,7 +146,7 @@
           choices: [
             "Subject-focused and interdisciplinary",
             "Easy and difficult",
-            "Written and oral",
+            "Written coursework and an oral examination in front of a panel",
             "Individual and group"
           ],
           answer: 0,
@@ -139,10 +163,21 @@
             "Interdisciplinary — her question genuinely needs two subjects",
             "Subject-focused — you can never mix subjects",
             "Neither — social media cannot be researched",
-            "Both at once — she should write two essays"
+            "Both pathways at once — she should write two separate essays and submit whichever scores higher"
           ],
           answer: 0,
           explain: "When one question truly needs the concepts and methods of two subjects, the interdisciplinary pathway is designed exactly for that."
+        },
+        {
+          id: "l1t1",
+          type: "typein",
+          concept: "extended-essay",
+          lesson: "l1",
+          prompt: "Type the number: the Extended Essay's word limit is…",
+          placeholder: "e.g. 2500",
+          answer: "4000",
+          accept: ["4,000", "4 000"],
+          explain: "4,000 words — a hard cap. Examiners stop reading there, so every word must earn its place."
         },
         {
           id: "l1e10",
@@ -166,6 +201,14 @@
       blurb: "Craft the one question your whole essay will answer",
       exercises: [
         {
+          id: "l2i1",
+          type: "info",
+          lesson: "l2",
+          icon: "❓",
+          title: "One engine, one question",
+          text: "Every strong essay runs on a single engine: the research question (RQ). It decides what belongs in your essay, what stays out, and when you are finished.\nWeak essays usually start with a weak question — which makes this the most important lesson in the chapter."
+        },
+        {
           id: "l2e1",
           type: "mcq",
           concept: "research-question",
@@ -176,7 +219,7 @@
             "The single focused question that drives your whole investigation",
             "Any question a teacher asks in class",
             "The title you write on the cover page after finishing",
-            "A list of everything you want to talk about"
+            "A complete list of everything you might possibly want to talk about in your essay"
           ],
           answer: 0,
           explain: "The RQ is your essay's engine — it defines what's in, what's out, and what 'done' looks like."
@@ -188,7 +231,7 @@
           lesson: "l2",
           tip: "Strong RQs start with stems that force analysis: 'To what extent…?', 'How significant…?', 'How successful…?'",
           prompt: "Which question stem pushes you towards analysis instead of description?",
-          choices: ["To what extent…?", "What is…?", "When did…?", "Who was…?"],
+          choices: ["To what extent…?", "What is the official definition of…?", "When did…?", "Who was…?"],
           answer: 0,
           explain: "'To what extent' demands you weigh evidence and argue a position. 'What/when/who' can be answered by copying facts."
         },
@@ -202,7 +245,7 @@
           choices: [
             "It is far too broad to answer in 4,000 words",
             "It is too narrow and specific",
-            "Music is not allowed as an EE topic",
+            "Music is unfortunately not allowed as an Extended Essay topic under current IB rules",
             "It is too focused on one genre"
           ],
           answer: 0,
@@ -218,10 +261,18 @@
             "To what extent does tempo in workout playlists affect running endurance in amateur athletes?",
             "How does music affect the world and everyone in it?",
             "What is music?",
-            "How does everything about music affect everything about health and emotions?"
+            "How does absolutely everything about music affect absolutely everything about human health and emotions?"
           ],
           answer: 0,
           explain: "It names a variable (tempo), a group (amateur athletes) and a measurable outcome (endurance) — answerable within 4,000 words."
+        },
+        {
+          id: "l2i2",
+          type: "info",
+          lesson: "l2",
+          icon: "🪤",
+          title: "Traps to avoid",
+          text: "Two classic traps catch young researchers. The double-barrelled trap: hiding two questions inside one (\"How did X change, and what about Y?\"). The obvious-answer trap: asking something everyone already agrees on.\nA great RQ is ONE question, with room for real argument."
         },
         {
           id: "l2e5",
@@ -232,7 +283,7 @@
           prompt: "Which question is double-barrelled?",
           choices: [
             "How did rationing affect British diets in WWII, and how does modern food marketing target children?",
-            "To what extent did rationing change British home cooking during WWII?",
+            "To what extent did wartime rationing change everyday home cooking across Britain during the whole of WWII?",
             "How successful was the UK's 2018 sugar tax at reducing soft-drink sales?",
             "To what extent does packaging colour influence cereal choices by children?"
           ],
@@ -282,7 +333,7 @@
           prompt: "Why is question A better for an EE?",
           choices: [
             "It is arguable — historians genuinely disagree, so evidence must be weighed",
-            "It is longer, and longer questions always score higher",
+            "It is longer, and examiners always award higher marks to longer and more complicated questions",
             "It contains a politician's name",
             "Question B is better — simple questions are safer"
           ],
@@ -305,6 +356,21 @@
           explain: "Topic → scout the sources → generate candidate questions → refine the winner. Skipping the scouting step is how questions die later."
         },
         {
+          id: "l2t1",
+          type: "typein",
+          open: true,
+          concept: "higher-order",
+          lesson: "l2",
+          prompt: "Your turn! Write your own higher-order research question about school lunches.",
+          placeholder: "To what extent does…?",
+          checks: [
+            { kind: "regex", pattern: "^(to what extent|how|why|what)", flags: "i", hint: "Start with a stem like 'To what extent' or 'How'" },
+            { kind: "includes", s: "?", hint: "End with a question mark" },
+            { kind: "minWords", n: 6, hint: "A focused question needs at least 6 words" }
+          ],
+          explain: "Look at you — asking questions like a real researcher! Notice how the stem forces analysis instead of a one-word fact."
+        },
+        {
           id: "l2e11",
           type: "truefalse",
           concept: "research-question",
@@ -325,6 +391,14 @@
       title: "Sources & Evidence",
       blurb: "Find, judge and record the evidence your argument stands on",
       exercises: [
+        {
+          id: "l3i1",
+          type: "info",
+          lesson: "l3",
+          icon: "📚",
+          title: "Two flavours of evidence",
+          text: "Evidence comes in two flavours. Primary sources are original materials — the survey YOU run, a 1943 diary, raw experiment data. Secondary sources interpret those originals — textbooks, journal articles, documentaries.\nStrong research usually mixes both."
+        },
         {
           id: "l3e1",
           type: "mcq",
@@ -365,7 +439,7 @@
           choices: [
             "A survey of what has already been written about your topic",
             "A book report on your favourite novel",
-            "A list of quotes you plan to use",
+            "A carefully numbered list of every quotation you are planning to use in the essay",
             "A review you write for a literary magazine"
           ],
           answer: 0,
@@ -381,7 +455,7 @@
           choices: [
             "A — peer-reviewed, recent, and checkable against other studies",
             "B — blogs are more honest than journals",
-            "Both equally — all sources are equal",
+            "Both equally — in truly fair research, every source must be treated as exactly equal",
             "Neither — she should only trust her own opinion"
           ],
           answer: 0,
@@ -401,6 +475,14 @@
           ],
           answer: 0,
           explain: "If you can't verify a source's claims or authority, treat it as a lead, not as evidence — and find something checkable."
+        },
+        {
+          id: "l3i2",
+          type: "info",
+          lesson: "l3",
+          icon: "🧮",
+          title: "Numbers and meanings",
+          text: "Collected evidence becomes data. Quantitative data = numbers you can count and compare (test scores, survey tallies). Qualitative data = words and meanings (interviews, diaries).\nAnd smart researchers keep every fact with its source in one place — a personal research log called the RRS."
         },
         {
           id: "l3e6",
@@ -453,12 +535,22 @@
           prompt: "What's wrong with Tom's conclusion?",
           choices: [
             "He generalised far beyond his tiny, local sample",
-            "Nothing — 12 people is plenty for a world claim",
+            "Nothing is wrong — twelve people is easily enough evidence for a claim about the whole world",
             "He should have asked even fewer people",
             "Surveys can never be used in research"
           ],
           answer: 0,
           explain: "A sample only tells you about the group it represents. Twelve classmates can't speak for the world's teenagers — never extrapolate beyond your sample."
+        },
+        {
+          id: "l3t1",
+          type: "typein",
+          concept: "primary-source",
+          lesson: "l3",
+          prompt: "An interview you conduct yourself is a ___ source. Type the word.",
+          placeholder: "type one word",
+          answer: "primary",
+          explain: "Primary — you gathered it first-hand. A documentary ABOUT those interviews would be secondary."
         },
         {
           id: "l3e10",
@@ -488,6 +580,14 @@
       blurb: "Cite it right — your ideas, clearly separated from everyone else's",
       exercises: [
         {
+          id: "l4i1",
+          type: "info",
+          lesson: "l4",
+          icon: "🛡️",
+          title: "The golden rule",
+          text: "Academic integrity sounds scary, but it is one simple rule: readers must always know which words and ideas are yours, and which you borrowed.\nBorrowing is welcome — great essays stand on other people's research. Hiding the borrowing is the crime."
+        },
+        {
           id: "l4e1",
           type: "mcq",
           concept: "academic-integrity",
@@ -498,7 +598,7 @@
             "Producing authentic work and acknowledging every source of help",
             "Never reading other people's work",
             "Writing without any sources at all",
-            "Keeping your sources secret from rivals"
+            "Keeping your best sources carefully secret so rival students cannot benefit from them"
           ],
           answer: 0,
           explain: "Using sources is expected and good — hiding where ideas came from is the offence."
@@ -511,7 +611,7 @@
           prompt: "Which of these is plagiarism?",
           choices: [
             "Copying two sentences from a website into your essay without quotation marks or citation",
-            "Quoting a book with quotation marks and a citation",
+            "Quoting a printed book with proper quotation marks and a complete, accurate citation underneath",
             "Paraphrasing an idea and citing its source",
             "Describing your own experiment results"
           ],
@@ -527,7 +627,7 @@
           prompt: "Is Maria in trouble?",
           choices: [
             "Yes — a paraphrase still needs a citation because the idea isn't hers",
-            "No — she changed the words, so it's her idea now",
+            "No — she changed all of the words, so the idea now officially counts as her own",
             "No — citations are only for direct quotes",
             "Yes — paraphrasing is always banned"
           ],
@@ -556,10 +656,18 @@
             "Two students write their 'individual' essay analysis together and both submit it",
             "Two students discuss their different topics over lunch",
             "A student asks a librarian how to find journal articles",
-            "A student attends a study-skills workshop"
+            "A student attends a study-skills workshop organised by the school library over the weekend"
           ],
           answer: 0,
           explain: "Collusion = unpermitted cooperation on individually assessed work. Talking about ideas is fine; co-writing assessed text is not."
+        },
+        {
+          id: "l4i2",
+          type: "info",
+          lesson: "l4",
+          icon: "🤖",
+          title: "Robots and receipts",
+          text: "AI tools are allowed in research — with receipts. You may use AI as one source among many: log your prompts, verify claims in real sources, and cite the tool with the date.\nBut if AI writes your essay, that is not your essay — and it breaks the integrity rules."
         },
         {
           id: "l4e6",
@@ -572,7 +680,7 @@
             "Sara — AI as a cited research resource is allowed; AI-written essays are not",
             "Daniel — introductions don't count as real writing",
             "Both — anything goes with AI",
-            "Neither — mentioning AI is instantly a violation"
+            "Neither of them — merely mentioning that AI tools exist already counts as an integrity violation"
           ],
           answer: 0,
           explain: "AI may serve as one research resource among many — always acknowledged and verified. Presenting AI-written text as your own breaks integrity rules."
@@ -586,7 +694,7 @@
           choices: [
             "Reference list = only sources you cited; bibliography = everything you consulted",
             "They are two names for the same thing",
-            "A bibliography only lists books, never websites",
+            "A bibliography lists only printed books, while websites and articles are never allowed in it",
             "A reference list is written by your supervisor"
           ],
           answer: 0,
@@ -600,6 +708,17 @@
           statement: "Your supervisor may give written comments on one full draft — but may never rewrite or correct your text.",
           answer: true,
           explain: "True! Supervisors comment in writing on exactly one draft; editing, correcting or rewriting is forbidden. The work must stay authentically yours."
+        },
+        {
+          id: "l4t1",
+          type: "typein",
+          concept: "paraphrase",
+          lesson: "l4",
+          prompt: "Restating someone's idea completely in your own words is called a ___. Type it.",
+          placeholder: "type one word",
+          answer: "paraphrase",
+          accept: ["paraphrasing", "a paraphrase"],
+          explain: "Paraphrase — new words, same borrowed idea. That's why it still needs a citation."
         },
         {
           id: "l4e9",
@@ -623,7 +742,7 @@
           prompt: "Which details belong in a full citation of a web source?",
           choices: [
             "Author, date, title, URL, and the date you accessed it",
-            "Just the website's homepage address",
+            "Just the website's homepage address, since readers can easily search for the exact page themselves",
             "Only the author's name",
             "Your own rating of the source out of ten"
           ],
@@ -643,6 +762,14 @@
       blurb: "The shape of the essay and the milestones of the process",
       exercises: [
         {
+          id: "l5i1",
+          type: "info",
+          lesson: "l5",
+          icon: "🗺️",
+          title: "The skeleton",
+          text: "Every EE has the same skeleton: title page → contents → introduction → body → conclusion → references. Examiners expect each bone in place.\nAnd the fine print: your own text and quotations count toward 4,000 words; tables, equations, citations and the bibliography don't."
+        },
+        {
           id: "l5e1",
           type: "order",
           concept: "essay-structure",
@@ -660,7 +787,7 @@
           lesson: "l5",
           tip: "The 4,000-word cap has fine print — some things count, some don't.",
           prompt: "Which of these is NOT counted in the 4,000-word limit?",
-          choices: ["Tables, charts and equations", "The introduction", "Quotations you include", "The conclusion"],
+          choices: ["Tables, charts and equations", "The introduction", "Any quotations you include from your sources", "The conclusion"],
           answer: 0,
           explain: "Tables, charts, equations, citations and the bibliography don't count. Your own prose and any quotations do."
         },
@@ -675,10 +802,18 @@
             "Examiners stop reading at word 4,000 — his conclusion may never be read",
             "He gets bonus marks for extra work",
             "Nothing — the limit is only a suggestion",
-            "The essay is automatically failed with zero marks"
+            "The essay is automatically failed and scored zero marks across all five criteria"
           ],
           answer: 0,
           explain: "Examiners are instructed not to read past 4,000 words. If your conclusion lives beyond the cap, for the examiner it doesn't exist."
+        },
+        {
+          id: "l5i2",
+          type: "info",
+          lesson: "l5",
+          icon: "🧭",
+          title: "Three meetings and a form",
+          text: "Your EE journey includes three official reflection meetings with your supervisor. The last one — the viva voce — is a short, friendly interview after your essay is done.\nAll three are recorded on the RPF form, where your 500-word reflective statement earns criterion E's 4 marks."
         },
         {
           id: "l5e4",
@@ -701,7 +836,7 @@
             "The final reflection session — a short interview after your essay is complete",
             "A Latin poem you must recite from memory",
             "The first brainstorming meeting",
-            "An oral exam that replaces the written essay"
+            "A formal oral examination that completely replaces the written essay for shy students"
           ],
           answer: 0,
           explain: "Viva voce ('with living voice') is the concluding 20–30 minute conversation celebrating and reflecting on your finished research."
@@ -742,7 +877,7 @@
             "Criterion D — discussion and evaluation (8 marks)",
             "Criterion A — framework (6 marks)",
             "Criterion E — reflection (4 marks)",
-            "They are all worth exactly the same"
+            "They are all worth exactly the same number of marks to keep grading perfectly fair"
           ],
           answer: 0,
           explain: "D carries 8 of 30 marks — discussing the significance of findings and evaluating your own essay pays more than anything else."
@@ -764,6 +899,16 @@
           explain: "Topic → initial session → interim session → one commented draft → viva voce. Your supervisor may comment on only ONE full draft."
         },
         {
+          id: "l5t1",
+          type: "typein",
+          concept: "criteria",
+          lesson: "l5",
+          prompt: "The whole EE is graded out of how many marks? Type the number.",
+          placeholder: "type a number",
+          answer: "30",
+          explain: "30 marks: A(6) + B(6) + C(6) + D(8) + E(4). Criterion D — discussion and evaluation — is the biggest prize."
+        },
+        {
           id: "l5e10",
           type: "truefalse",
           concept: "rpf",
@@ -783,7 +928,7 @@
             "Examiners aren't required to read appendices — essential analysis may go unseen",
             "Appendices are illegal in the EE",
             "Appendix letters must be numbers instead",
-            "It isn't risky — appendices always count fully"
+            "It isn't risky at all — appendices are always read carefully and count fully toward marks"
           ],
           answer: 0,
           explain: "Anything essential to your argument must live in the body. Appendices are for supplementary material examiners may never open."

@@ -72,18 +72,57 @@
     return Util.clamp((s.totalPlanned - s.queue.length) / s.totalPlanned, 0, 1);
   };
 
+  /* ---------------- open-answer validation ---------------- */
+
+  /**
+   * Evaluate rubric checks against free text. Used by open typein exercises
+   * and the project-wizard steps. Returns {pass, failed: [hint strings]}.
+   * Check kinds: minWords {n}, maxWords {n}, regex {pattern, flags},
+   * includes {s}, endsWith {s}, number {min?, max?}.
+   */
+  Engine.evaluateChecks = function (checks, text) {
+    var t = String(text == null ? "" : text).trim();
+    var failed = [];
+    for (var i = 0; i < (checks || []).length; i++) {
+      var c = checks[i];
+      var ok = true;
+      if (c.kind === "minWords") ok = t.split(/\s+/).filter(Boolean).length >= c.n;
+      else if (c.kind === "maxWords") ok = t.split(/\s+/).filter(Boolean).length <= c.n;
+      else if (c.kind === "regex") ok = new RegExp(c.pattern, c.flags || "i").test(t);
+      else if (c.kind === "includes") ok = t.toLowerCase().indexOf(String(c.s).toLowerCase()) !== -1;
+      else if (c.kind === "endsWith") ok = t.slice(-String(c.s).length) === c.s;
+      else if (c.kind === "number") {
+        var num = parseFloat(t.replace(",", "."));
+        ok = !isNaN(num) && (c.min == null || num >= c.min) && (c.max == null || num <= c.max);
+      }
+      if (!ok) failed.push(c.hint || "requirement not met");
+    }
+    return { pass: failed.length === 0, failed: failed };
+  };
+
+  /** Normalise a typed answer for comparison. */
+  function normalizeTyped(s) {
+    return String(s == null ? "" : s).trim().toLowerCase().replace(/\s+/g, " ").replace(/[.!]+$/, "");
+  }
+
   /**
    * Grade an answer for an exercise, without touching session state.
    * Answer format by type:
    *  mcq / truefalse / scenario: choice index (number, in authored order)
    *  fillblank: token string
+   *  typein: typed string — matched against answer + accept[] (case/space
+   *          insensitive); numeric answers compare as numbers; `open: true`
+   *          exercises are graded by rubric `checks` instead
    *  order: array of item indexes in chosen order
    *  match: {mistakes: n} — match exercises complete in the UI; grading is
    *         "correct" when finished with 0 mis-taps, else counts as a miss
    *         for SRS but never blocks progress.
+   *  info: theory card — always "correct", excluded from scoring.
    */
   Engine.grade = function (ex, answer) {
     switch (ex.type) {
+      case "info":
+        return true;
       case "mcq":
       case "scenario":
         return answer === ex.answer;
@@ -91,6 +130,20 @@
         return answer === (ex.answer ? 0 : 1); // choices are ["True","False"]
       case "fillblank":
         return String(answer).trim().toLowerCase() === String(ex.answer).trim().toLowerCase();
+      case "typein": {
+        if (ex.open) return Engine.evaluateChecks(ex.checks, answer).pass;
+        var typed = normalizeTyped(answer);
+        var wanted = [ex.answer].concat(ex.accept || []);
+        for (var w = 0; w < wanted.length; w++) {
+          var target = normalizeTyped(wanted[w]);
+          if (typed === target) return true;
+          // numeric tolerance: "4000" matches "4,000"
+          var a = parseFloat(typed.replace(/[\s,]/g, ""));
+          var b = parseFloat(target.replace(/[\s,]/g, ""));
+          if (!isNaN(a) && !isNaN(b) && String(b) === target.replace(/[\s,]/g, "") && a === b) return true;
+        }
+        return false;
+      }
       case "order":
         if (!Array.isArray(answer) || answer.length !== ex.correctOrder.length) return false;
         for (var i = 0; i < answer.length; i++) {
@@ -107,6 +160,8 @@
   /** Human-readable correct answer for the feedback banner. */
   Engine.correctAnswerText = function (ex) {
     switch (ex.type) {
+      case "info":
+        return "";
       case "mcq":
       case "scenario":
         return ex.choices[ex.answer];
@@ -114,6 +169,8 @@
         return ex.answer ? "True" : "False";
       case "fillblank":
         return ex.answer;
+      case "typein":
+        return ex.open ? "" : ex.answer;
       case "order":
         return ex.correctOrder
           .map(function (idx, n) {
@@ -135,6 +192,14 @@
     if (s.done || s.failed) throw new Error("session over");
     var entry = s.queue[s.pos];
     var ex = entry.ex;
+
+    // Theory cards advance the session but never touch scoring, hearts, SRS.
+    if (ex.type === "info") {
+      s.queue.splice(s.pos, 1);
+      if (s.queue.length === 0) s.done = true;
+      return { correct: true, info: true, firstTry: true, explain: "", correctText: "", heartsLeft: s.hearts, requeued: false, done: s.done, failed: false };
+    }
+
     var correct = Engine.grade(ex, answer);
     var firstTry = entry.attempts === 0;
     entry.attempts += 1;

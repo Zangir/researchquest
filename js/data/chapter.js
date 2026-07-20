@@ -80,7 +80,7 @@
         prompt: "Survey answers to 'Rate your stress from 1 to 10' are…",
         choices: [
           "Quantitative — numbers you can statistically analyse",
-          "Qualitative — they describe feelings",
+          "Qualitative — because every rating ultimately describes a personal feeling in disguise",
           "Neither — ratings are not data",
           "Both at once, always"
         ],
@@ -125,7 +125,7 @@
           "To what extent does microplastic concentration affect coral bleaching rates in the Gulf reef systems?",
           "How does everything humans do affect all the oceans?",
           "What is pollution?",
-          "Is the ocean important, and also should plastic be banned worldwide?"
+          "Is the ocean important for humanity, and also should single-use plastic be banned worldwide immediately?"
         ],
         answer: 0,
         explain: "It names the pollutant, the effect and the location — focused, measurable, arguable. The last option is also double-barrelled!"
@@ -139,7 +139,7 @@
         prompt: "Which two deserve his evening?",
         choices: [
           "A and B — one strong secondary source, one primary archive",
-          "C and D — controversial sources are more exciting",
+          "C and D — controversial and funny sources keep readers far more engaged than boring journals",
           "A and C — balance science with rumours",
           "B and D — old records plus fresh humour"
         ],
@@ -157,7 +157,7 @@
           "\"Submitting AI text as your own is an integrity breach — cite tools and verify claims like I did.\"",
           "\"Nice shortcut — nobody checks anyway.\"",
           "\"Using AI at all was already cheating, we're both doomed.\"",
-          "\"Just change a few words and it becomes yours.\""
+          "\"Just change a few of the words here and there, and then the whole text automatically becomes your own work.\""
         ],
         answer: 0,
         explain: "AI = a citable research resource, never a ghost-writer. And swapping words doesn't transfer ownership of an idea — that's still plagiarism."
@@ -172,7 +172,7 @@
         choices: [
           "Mixed: quantitative scores plus qualitative interviews — the numbers show the effect, the interviews explain it",
           "Purely qualitative — everything involving people is qualitative",
-          "Purely quantitative — interviews become numbers automatically",
+          "Purely quantitative — interview recordings are automatically converted into numerical data by transcription software anyway",
           "Neither — you may only ever collect one type of data"
         ],
         answer: 0,
@@ -187,7 +187,7 @@
         prompt: "Where exactly is the line?",
         choices: [
           "Sharing books and discussing ideas is fine; copying assessed text — even 'to adapt' — is collusion",
-          "Everything they did is collusion, including sharing books",
+          "Everything they did counts as collusion, including sharing library books and discussing ideas over lunch",
           "Nothing is collusion between best friends",
           "It's only collusion if the teacher finds out"
         ],
@@ -203,7 +203,7 @@
         prompt: "Is Sofia over the limit?",
         choices: [
           "No — tables, equations, citations and bibliography don't count; her assessed text is 3,950",
-          "Yes — the word processor number is final",
+          "Yes — the word processor's total is always the final, official number that examiners must use",
           "Yes — equations count double",
           "No — because word limits are just suggestions"
         ],
@@ -220,7 +220,7 @@
         choices: [
           "The three sessions are mandatory and recorded on the RPF — and the final one (viva voce) still lies ahead",
           "Sure — reflection is optional homework",
-          "They can be replaced by a text message",
+          "They can easily be replaced by a short text message summarising what you would have said in each of the meetings",
           "Only students with bad grades reflect"
         ],
         answer: 0,
@@ -235,7 +235,7 @@
         prompt: "What will she discover?",
         choices: [
           "Psychology EEs must use secondary sources only — no collecting her own data",
-          "Psychology EEs require at least three experiments",
+          "Psychology EEs actually require at least three separate experiments on human participants",
           "She may experiment on classmates without any rules",
           "Psychology cannot be an EE subject at all"
         ],
@@ -264,7 +264,7 @@
         prompt: "Research differs from everyday searching because research is…",
         choices: [
           "Systematic: evidence is gathered with a method to answer a focused question",
-          "Faster and always online",
+          "Faster than ordinary searching because it always happens online with modern digital tools",
           "Based on the first result you find",
           "Whatever takes more than one hour"
         ],
@@ -282,7 +282,7 @@
           "\"To what extent did the 2018 sugar tax reduce soft-drink consumption among UK teens?\"",
           "\"When was the sugar tax introduced?\"",
           "\"What is sugar?\"",
-          "\"Who is the UK health minister?\""
+          "\"Who is the current UK health minister, and which political party do they belong to?\""
         ],
         answer: 0,
         explain: "Only the 'to what extent' question demands weighing evidence — the others are lookup facts."
@@ -320,7 +320,7 @@
         prompt: "Which combination makes a source MOST trustworthy?",
         choices: [
           "Named expert author + peer review + recent + verifiable references",
-          "Anonymous + viral + confident tone",
+          "Anonymous author + massively viral + written in a very confident, persuasive tone",
           "Old + unreferenced + but beautifully designed",
           "Popular + funny + shared by friends"
         ],
@@ -336,7 +336,7 @@
         prompt: "Who is safe?",
         choices: [
           "Dana: quotes a paragraph with quotation marks and a full citation",
-          "Eli: copies a paragraph and changes every third word",
+          "Eli: copies a whole paragraph from a website but carefully changes every third word of it",
           "Fay: submits an essay her cousin wrote last year",
           "Gus: pastes AI-generated analysis as his own"
         ],
@@ -378,7 +378,7 @@
           "Tables, equations, citations, bibliography",
           "Introduction, conclusion, quotations",
           "Body paragraphs and footnote commentary",
-          "Everything on the first three pages"
+          "Everything that appears on the first three pages of the submitted document"
         ],
         answer: 0,
         explain: "Your prose and quotations count; the scaffolding (tables, equations, citations, bibliography) does not."
@@ -391,7 +391,7 @@
         prompt: "The viva voce is best described as…",
         choices: [
           "A concluding 20–30 minute reflective interview after the essay is finished",
-          "A written re-test of the essay content",
+          "A written re-examination where you answer new questions about your essay under timed conditions",
           "The first meeting where you pick a topic",
           "An optional celebration party"
         ],
@@ -407,7 +407,7 @@
         prompt: "What habit would have saved Ravi?",
         choices: [
           "Recording every source's full details in his RRS the moment he found it",
-          "Trusting his memory more confidently",
+          "Training himself to trust his own memory more confidently through daily practice",
           "Using the quote without a citation — it's only one quote",
           "Inventing a plausible-looking source"
         ],
@@ -420,7 +420,7 @@
         concept: "criteria",
         lesson: "l5",
         prompt: "Your finished EE is graded out of…",
-        choices: ["30 marks across five criteria (A–E)", "100 marks across ten criteria", "10 marks, pass/fail", "No marks — only comments"],
+        choices: ["30 marks across five criteria (A–E)", "100 marks across ten detailed criteria with strict deductions", "10 marks, pass/fail", "No marks — only comments"],
         answer: 0,
         explain: "A (6) + B (6) + C (6) + D (8) + E (4) = 30 marks, converted to letter grades A–E."
       }
@@ -444,7 +444,7 @@
         prompt: "Which activity counts as research?",
         choices: [
           "Systematically testing how light affects plant growth and analysing results",
-          "Reading one blog post about plants",
+          "Reading a single gardening blog post and trusting everything it says about all plants",
           "Watching a gardening video",
           "Buying a plant"
         ],
@@ -479,7 +479,7 @@
         choices: [
           "To what extent did streaming services change album production length between 2010 and 2020?",
           "What is music streaming?",
-          "When was Spotify founded?",
+          "When exactly was the music streaming service Spotify founded, and in which Scandinavian country?",
           "Is music good?"
         ],
         answer: 0,
@@ -493,7 +493,7 @@
         prompt: "\"How did the printing press change religion, and how does social media affect politics today?\" This question is…",
         choices: [
           "Double-barrelled — two investigations in one",
-          "Perfectly focused",
+          "Perfectly focused and ready to research without any further changes at all",
           "Too narrow",
           "A hypothesis"
         ],
@@ -520,7 +520,7 @@
           "A survey of existing writing on your topic",
           "A review of your favourite fiction book",
           "The list of quotes in your conclusion",
-          "An optional extra for keen students"
+          "An optional extra activity reserved only for the keenest students with spare time"
         ],
         answer: 0,
         explain: "Required in every EE — it maps the existing conversation."
@@ -543,7 +543,7 @@
         prompt: "You rewrite a source's idea completely in your own words. You must…",
         choices: [
           "Still cite the source — the idea isn't yours",
-          "Do nothing — new words mean new ownership",
+          "Do nothing — once you change the words, the idea legally becomes your own work",
           "Add quotation marks around your own words",
           "Email the author for permission"
         ],
@@ -558,7 +558,7 @@
         prompt: "Which AI use is acceptable in an EE?",
         choices: [
           "Using AI as one cited research resource, with claims verified elsewhere",
-          "Having AI write your introduction",
+          "Having AI write your introduction and conclusion while you handle the middle sections yourself",
           "Pasting AI text and changing a few words",
           "Submitting AI analysis as your own thinking"
         ],
@@ -590,7 +590,7 @@
           "Tables, equations, citations and the bibliography",
           "Quotations and the conclusion",
           "The introduction",
-          "Nothing — every word in the file counts"
+          "Nothing is excluded — every single word that appears in the file counts toward the limit"
         ],
         answer: 0,
         explain: "Scaffolding is free; your prose and quotations count."

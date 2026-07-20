@@ -30,7 +30,10 @@
     { id: "crystals100", icon: "💎", name: "Collector", desc: "Hold 100 crystals" },
     { id: "reviewer", icon: "🧠", name: "Memory Master", desc: "Complete 5 review sessions" },
     { id: "curious", icon: "💬", name: "Curious Mind", desc: "Ask your mentor a question" },
-    { id: "chapter1", icon: "🏆", name: "Chapter Champion", desc: "Pass the Chapter 1 exam" }
+    { id: "chapter1", icon: "🏆", name: "Chapter Champion", desc: "Pass a chapter exam" },
+    { id: "scientist", icon: "🧪", name: "Real Researcher", desc: "Complete the guided research project" },
+    { id: "founder", icon: "🚀", name: "Founder", desc: "Build your startup one-pager" },
+    { id: "goalgetter", icon: "🥇", name: "Goal Setter", desc: "Set a real contest as your goal" }
   ];
 
   /* ---------------- backend ---------------- */
@@ -83,6 +86,12 @@
     } catch (e) {
       cache = blank();
     }
+    // Migration: users created before the course/portfolio update.
+    for (var id in cache.users) {
+      var u = cache.users[id];
+      if (!("activeCourse" in u)) u.activeCourse = u.placement ? "ee" : null;
+      if (!u.portfolio) u.portfolio = { wizards: {}, contests: {} };
+    }
     return cache;
   };
 
@@ -114,6 +123,8 @@
       createdAt: now,
       demo: !!opts.demo,
       // student fields
+      activeCourse: opts.activeCourse || null,
+      portfolio: { wizards: {}, contests: {} },
       placement: null, // {score,total,label,skipLessons}
       progress: {}, // nodeId -> {status, bestScore, times, completedAt}
       srs: {},
@@ -395,7 +406,7 @@
     if (session) {
       if (session.mode === "lesson" && user.counters.lessons >= 1) grant("first_lesson");
       if (session.mode === "lesson" && session.firstTryWrong === 0) grant("perfect");
-      if (session.mode === "exam" && nodeId && nodeId.indexOf("exam") !== -1) grant("chapter1");
+      if (session.mode === "exam" && nodeId) grant("chapter1");
     }
     if (user.streak.count >= 3) grant("streak3");
     if (user.streak.count >= 7) grant("streak7");
@@ -423,6 +434,102 @@
     Store.checkBadges(user, null, null, now); // e.g. crystals100 via placement reward
     Store.save();
     return badge;
+  };
+
+  /* ---------------- courses ---------------- */
+
+  Store.setActiveCourse = function (user, courseId) {
+    user.activeCourse = courseId;
+    Store.save();
+  };
+
+  /* ---------------- quests: wizards, contests, portfolio ---------------- */
+
+  Store.wizardState = function (user, wizardId) {
+    return user.portfolio.wizards[wizardId] || null;
+  };
+
+  /**
+   * Save a wizard step's answer and advance. Completing the final step pays
+   * out crystals/XP, touches the streak, and grants the wizard's badge.
+   * Returns {state, badge, finished}.
+   */
+  Store.wizardSaveStep = function (user, wizard, stepIndex, value, now) {
+    now = now || Date.now();
+    var w = user.portfolio.wizards[wizard.id] || { step: 0, answers: {}, done: false, startedAt: now };
+    var step = wizard.steps[stepIndex];
+    if (!step) throw new Error("bad wizard step " + stepIndex);
+    w.answers[step.id] = value;
+    if (stepIndex === w.step) w.step = stepIndex + 1;
+    user.portfolio.wizards[wizard.id] = w;
+
+    var badge = null;
+    if (w.step >= wizard.steps.length && !w.done) {
+      w.done = true;
+      w.completedAt = now;
+      user.economy.crystals += wizard.crystals || 0;
+      user.economy.xp += 20;
+      var day = Util.dayKey(now);
+      user.activity[day] = (user.activity[day] || 0) + 20;
+      Store.touchStreak(user, now);
+      if (wizard.badge) badge = Store.grantBadge(user, wizard.badge, now);
+      Store.checkBadges(user, null, null, now);
+    }
+    Store.save();
+    return { state: w, badge: badge, finished: !!w.done };
+  };
+
+  Store.CONTEST_STAGES = ["preparing", "submitted", "finished"];
+
+  Store.setContestGoal = function (user, contestId, now) {
+    if (user.portfolio.contests[contestId]) return null;
+    user.portfolio.contests[contestId] = { status: "preparing", ts: now || Date.now(), note: "" };
+    var badge = Store.grantBadge(user, "goalgetter", now);
+    Store.save();
+    return badge;
+  };
+
+  Store.advanceContest = function (user, contestId, note, now) {
+    var c = user.portfolio.contests[contestId];
+    if (!c) return null;
+    var i = Store.CONTEST_STAGES.indexOf(c.status);
+    if (i < Store.CONTEST_STAGES.length - 1) c.status = Store.CONTEST_STAGES[i + 1];
+    if (note != null) c.note = note;
+    c.ts = now || Date.now();
+    Store.save();
+    return c;
+  };
+
+  Store.dropContestGoal = function (user, contestId) {
+    delete user.portfolio.contests[contestId];
+    Store.save();
+  };
+
+  /**
+   * Portfolio strength 0..100 over the slot definitions.
+   * wizard slots: done 1 / started 0.5 · contest slot: finished 1,
+   * submitted 0.75, preparing 0.5 (best across goals) · auto slots: node done.
+   */
+  Store.portfolioStrength = function (user, slots) {
+    var score = 0;
+    for (var i = 0; i < slots.length; i++) {
+      var slot = slots[i];
+      if (slot.kind === "wizard") {
+        var w = user.portfolio.wizards[slot.wizard];
+        score += w ? (w.done ? 1 : 0.5) : 0;
+      } else if (slot.kind === "contest") {
+        var best = 0;
+        for (var cid in user.portfolio.contests) {
+          var st = user.portfolio.contests[cid].status;
+          best = Math.max(best, st === "finished" ? 1 : st === "submitted" ? 0.75 : 0.5);
+        }
+        score += best;
+      } else if (slot.kind === "auto") {
+        var p = user.progress[slot.node];
+        score += p && p.status === "done" ? 1 : 0;
+      }
+    }
+    return Math.round((score / slots.length) * 100);
   };
 
   /* ---------------- mentor Q&A ---------------- */

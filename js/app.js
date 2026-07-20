@@ -69,8 +69,9 @@
     } else {
       var due = SRS.dueCount(user.srs, Date.now());
       html +=
-        tab("#/home", "🗺️", "Learn", route === "#/home") +
+        tab("#/home", "🗺️", "Learn", route === "#/home" || route === "#/courses") +
         tab("#/review", "🧠", "Practice", route === "#/review", due > 0) +
+        tab("#/quest", "🎒", "Quest", route === "#/quest" || route === "#/contests" || route.indexOf("#/wizard/") === 0) +
         tab("#/mentor", "💬", "Mentor", route === "#/mentor", Store.unreadForStudent(user.id) > 0) +
         tab("#/profile", "👤", "Profile", route === "#/profile");
     }
@@ -107,7 +108,8 @@
     if (user) {
       var studentOnly =
         inSession || route === "#/home" || route === "#/review" || route === "#/profile" ||
-        route === "#/mentor" || route === "#/placement-intro";
+        route === "#/mentor" || route === "#/placement-intro" || route === "#/courses" ||
+        route === "#/quest" || route === "#/contests" || route.indexOf("#/wizard/") === 0;
       if (user.role === "teacher" && studentOnly) return App.go("#/teacher");
       if (user.role !== "teacher" && route.indexOf("#/teacher") === 0) return App.go("#/home");
     }
@@ -135,19 +137,14 @@
       Player.start(placementNode, "placement", content);
     } else if (route.indexOf("#/lesson/") === 0) {
       var nodeId = route.slice("#/lesson/".length);
-      var nodes = global.RQ_DATA.chapter.nodes;
-      var node = null;
-      var nodeIdx = -1;
-      for (var ni = 0; ni < nodes.length; ni++) {
-        if (nodes[ni].id === nodeId) {
-          node = nodes[ni];
-          nodeIdx = ni;
-        }
-      }
+      var node = global.RQ_DATA.nodeById(nodeId);
       if (!node) return App.go("#/home");
       // Sequential unlocking is enforced here, not just in the path UI —
-      // deep links can't jump the queue (or sit the exam early).
-      var states = global.RQ.VStudent.nodeStates(user, nodes);
+      // deep links can't jump the queue (or sit the exam early). Locking is
+      // evaluated within the node's own course.
+      var courseNodes = global.RQ_DATA.courseNodes(node.course);
+      var nodeIdx = courseNodes.indexOf(node);
+      var states = global.RQ.VStudent.nodeStates(user, courseNodes);
       if (states[nodeIdx] === "locked") {
         App.toast("🔒 Complete the previous step first!");
         return App.go("#/home");
@@ -164,8 +161,16 @@
       Player.start({ id: null, title: "Review", exercises: exercises }, "review", content);
     } else if (route === "#/home") {
       if (user.role === "teacher") return App.go("#/teacher");
-      if (!user.placement) return App.go("#/placement-intro");
+      if (!user.activeCourse) return App.go("#/courses");
       global.RQ.VStudent.home(content);
+    } else if (route === "#/courses") {
+      global.RQ.VStudent.coursePicker(content);
+    } else if (route === "#/quest") {
+      global.RQ.VQuest.home(content);
+    } else if (route === "#/contests") {
+      global.RQ.VQuest.contests(content);
+    } else if (route.indexOf("#/wizard/") === 0) {
+      global.RQ.VQuest.wizard(content, route.slice("#/wizard/".length));
     } else if (route === "#/review") {
       global.RQ.VStudent.review(content);
     } else if (route === "#/profile") {

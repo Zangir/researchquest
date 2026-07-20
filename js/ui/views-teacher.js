@@ -20,7 +20,7 @@
   VTeacher.dashboard = function (el) {
     var user = Store.currentUser();
     var data = global.RQ_DATA;
-    var nodes = data.chapter.nodes;
+    var nodes = data.allNodes;
     var classes = Store.teacherClasses(user.id);
     var now = Date.now();
 
@@ -35,11 +35,12 @@
     var openQs = Store.openThreadsForTeacher(teacherClassCodes(user));
 
     var rosterHtml = students.length
-      ? '<table class="roster"><thead><tr><th>Student</th><th>Progress</th><th>XP</th><th>🔥</th><th>Weakest concept</th><th>Last active</th></tr></thead><tbody>' +
+      ? '<table class="roster"><thead><tr><th>Student</th><th>Progress</th><th>XP</th><th>🔥</th><th>🎒 Portfolio</th><th>Weakest concept</th><th>Last active</th></tr></thead><tbody>' +
         students
           .map(function (s) {
             var sum = Teacher.studentSummary(s, nodes, data.concepts, now);
             var weakest = sum.weakest.length ? sum.weakest[0].term : "—";
+            var strength = Store.portfolioStrength(s, data.portfolioSlots);
             return (
               '<tr class="clickable" data-s="' + s.id + '">' +
               "<td>" + s.avatar + " <b>" + Util.escapeHtml(s.name) + "</b></td>" +
@@ -47,6 +48,7 @@
               '<span class="muted small">' + Math.round(sum.progress * 100) + "%</span></td>" +
               "<td>" + sum.xp + "</td>" +
               "<td>" + (sum.streak > 0 ? sum.streak : '<span class="muted">0</span>') + "</td>" +
+              '<td><span class="pill ' + (strength >= 45 ? "gold" : strength > 0 ? "violet" : "grey") + '">' + strength + "%</span></td>" +
               '<td><span class="pill ' + (sum.weakest.length ? "red" : "green") + '">' + Util.escapeHtml(weakest) + "</span></td>" +
               '<td class="muted small">' + Util.timeAgo(sum.lastActive, now) + "</td>" +
               "</tr>"
@@ -106,7 +108,7 @@
 
   VTeacher.studentDetail = function (el, studentId) {
     var data = global.RQ_DATA;
-    var nodes = data.chapter.nodes;
+    var nodes = data.allNodes;
     var s = Store.user(studentId);
     var now = Date.now();
     if (!s) {
@@ -115,14 +117,33 @@
     }
     var sum = Teacher.studentSummary(s, nodes, data.concepts, now);
 
-    var nodesHtml = nodes
-      .map(function (node) {
-        var p = s.progress[node.id];
-        var state = p && p.status === "done" ? (p.testedOut ? "⏩ tested out" : "✅ " + p.bestScore + "%") : "—";
+    var nodesHtml = data.courses
+      .map(function (course) {
+        var courseNodes = data.courseNodes(course.id);
+        var done = courseNodes.filter(function (n) {
+          var p = s.progress[n.id];
+          return p && p.status === "done";
+        }).length;
+        if (done === 0 && course.id !== s.activeCourse) {
+          return (
+            '<div class="list-tile"><span class="ico">' + course.icon + '</span><div class="grow"><b>' +
+            Util.escapeHtml(course.title) + '</b></div><span class="pill grey">not started</span></div>'
+          );
+        }
+        var rows = courseNodes
+          .map(function (node) {
+            var p = s.progress[node.id];
+            var state = p && p.status === "done" ? (p.testedOut ? "⏩ tested out" : "✅ " + p.bestScore + "%") : "—";
+            return (
+              '<div class="list-tile" style="margin-left:12px"><span class="ico">' + node.icon + '</span><div class="grow"><b>' +
+              Util.escapeHtml(node.title) + '</b></div><span class="pill ' +
+              (p && p.status === "done" ? "green" : "grey") + '">' + state + "</span></div>"
+            );
+          })
+          .join("");
         return (
-          '<div class="list-tile"><span class="ico">' + node.icon + '</span><div class="grow"><b>' +
-          Util.escapeHtml(node.title) + '</b></div><span class="pill ' +
-          (p && p.status === "done" ? "green" : "grey") + '">' + state + "</span></div>"
+          '<div class="row mt8" style="font-weight:900">' + course.icon + " " + Util.escapeHtml(course.title) +
+          ' <span class="pill violet">' + done + "/" + courseNodes.length + "</span></div>" + rows
         );
       })
       .join("");

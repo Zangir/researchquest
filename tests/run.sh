@@ -23,10 +23,15 @@ cat \
   js/data/concepts.js \
   js/data/lessons.js \
   js/data/chapter.js \
+  js/data/writing.js \
+  js/data/startup.js \
+  js/data/quests.js \
+  js/data/courses.js \
   js/core/demo.js \
   js/ui/player.js \
   js/ui/views-auth.js \
   js/ui/views-student.js \
+  js/ui/views-quest.js \
   js/ui/views-teacher.js \
   js/app.js \
   tests/lib.js \

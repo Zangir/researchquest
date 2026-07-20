@@ -131,11 +131,11 @@
     assert(stats.length >= 5, "class heatmap has 5+ concepts, got " + stats.length);
   });
 
-  test("full student journey through real curriculum completes the path", function () {
+  test("full student journey completes ALL courses (every block works)", function () {
     Store.init(Store.memoryBackend());
     var u = Store.createUser({ role: "student", name: "Journey" }, NOW);
     Store.login(u.id);
-    var nodes = data.chapter.nodes;
+    var nodes = data.allNodes;
     var when = NOW;
     for (var i = 0; i < nodes.length; i++) {
       var node = nodes[i];
@@ -143,37 +143,36 @@
       var s = Engine.createSession(node.exercises, mode, { hearts: 99 });
       var guard = 0;
       while (!s.done && !s.failed && guard++ < 400) {
-        var ex = Engine.current(s);
-        var answer;
-        switch (ex.type) {
-          case "mcq":
-          case "scenario":
-            answer = ex.answer;
-            break;
-          case "truefalse":
-            answer = ex.answer ? 0 : 1;
-            break;
-          case "fillblank":
-            answer = ex.answer;
-            break;
-          case "order":
-            answer = ex.correctOrder.slice();
-            break;
-          case "match":
-            answer = { mistakes: 0 };
-            break;
-        }
-        Engine.submit(s, answer);
+        Engine.submit(s, Demo.correctAnswerFor(Engine.current(s)));
       }
-      assert(s.done && !s.failed, node.id + " completes");
+      assert(s.done && !s.failed, node.course + "/" + node.id + " completes");
       var res = Store.applySessionResult(u, s, node.id, when);
       assert(res.perfect, node.id + " perfect run");
       when += Util.DAY_MS;
     }
-    assertEq(Teacher.progressFraction(u, nodes), 1, "path 100%");
+    assertEq(Teacher.progressFraction(u, nodes), 1, "all courses 100%");
     assert(u.badges.chapter1, "chapter champion earned");
     assert(u.badges.streak7, "7-day streak from daily play");
     assert(u.economy.crystals >= 100, "crystals accumulate");
     assert(u.badges.crystals100, "collector badge");
+    // Course-completion auto slots now fill the portfolio.
+    var slots = data.portfolioSlots.filter(function (sl) { return sl.kind === "auto"; });
+    slots.forEach(function (slot) {
+      var p = u.progress[slot.node];
+      assert(p && p.status === "done", slot.id + " certificate earned");
+    });
+  });
+
+  test("demo seeds Aliya's portfolio (wizard done, contest submitted)", function () {
+    Store.init(Store.memoryBackend());
+    Demo.seed(NOW);
+    var students = Store.classStudents("QUEST1");
+    var aliya = students[0];
+    var ws = Store.wizardState(aliya, "project1");
+    assert(ws && ws.done, "Aliya's research project completed");
+    assert(ws.answers.rq && ws.answers.rq.indexOf("?") !== -1, "artifact holds a real RQ");
+    assertEq(aliya.portfolio.contests.daryn.status, "submitted", "contest goal advanced");
+    assert(aliya.badges.scientist, "Real Researcher badge");
+    assert(Store.portfolioStrength(aliya, data.portfolioSlots) > 0, "strength meter moves");
   });
 })(typeof window !== "undefined" ? window : globalThis);

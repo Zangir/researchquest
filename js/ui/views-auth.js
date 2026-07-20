@@ -130,7 +130,7 @@
         }
         var student = Store.createUser({ role: "student", name: name, avatar: chosen, classCode: code });
         Store.login(student.id);
-        global.RQ.App.go("#/placement-intro");
+        global.RQ.App.go("#/courses");
       } else {
         var className = area.querySelector("#fClass").value.trim() || name + "'s class";
         var teacher = Store.createUser({ role: "teacher", name: name, avatar: chosen });

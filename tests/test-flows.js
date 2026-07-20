@@ -12,23 +12,8 @@
 
   var NOW = new Date(2026, 6, 17, 10, 0).getTime();
 
-  function correctAnswerFor(ex) {
-    switch (ex.type) {
-      case "mcq":
-      case "scenario":
-        return ex.answer;
-      case "truefalse":
-        return ex.answer ? 0 : 1;
-      case "fillblank":
-        return ex.answer;
-      case "order":
-        return ex.correctOrder.slice();
-      case "match":
-        return { mistakes: 0 };
-      default:
-        return null;
-    }
-  }
+  // Shared answer generator — handles all types incl. info and open typein.
+  var correctAnswerFor = global.RQ.Demo.correctAnswerFor;
 
   function playNode(user, node, mode, when, wrongConceptSet) {
     var s = Engine.createSession(node.exercises, mode, { hearts: 99 });
