@@ -367,6 +367,82 @@
     $("#goHome").click();
     await tick(50);
 
+    log("— complete the ENTIRE EE path (gate, lessons, applied, exam) —");
+    clickTab("#/home");
+    await tick(40);
+    $("#switchCourse").click();
+    await tick(40);
+    $all(".course-card").filter(function (c) { return c.textContent.indexOf("Extended Essay") !== -1; })[0].click();
+    await tick(50);
+    var remaining = ["gate1", "l4", "l5", "applied1", "exam1"];
+    for (var ri = 0; ri < remaining.length; ri++) {
+      var nodeBtn = $(".path-node.available");
+      ok(nodeBtn && nodeBtn.getAttribute("data-node") === remaining[ri], "next node is " + remaining[ri]);
+      nodeBtn.click();
+      await tick(50);
+      await playSession(null);
+      if (remaining[ri] === "exam1") ok(bodyHas("Trial passed"), "chapter exam passed");
+      $("#goHome").click();
+      await tick(50);
+    }
+    ok($all(".path-node.completed").length === 8, "all 8 EE nodes completed");
+    ok(!$(".path-node.available"), "nothing left to unlock in EE");
+
+    log("— out of hearts → practice recovery —");
+    $all(".path-node").filter(function (b) { return b.getAttribute("data-node") === "l4"; })[0].click();
+    await tick(50);
+    await playSession({ 0: true, 1: true, 2: true, 3: true, 4: true }); // burn all 5 hearts
+    ok(bodyHas("Out of hearts"), "out-of-hearts screen shown");
+    $("#goReview").click();
+    await tick(50);
+    ok($("#startReview"), "failed concepts are due for review immediately");
+    $("#startReview").click();
+    await tick(50);
+    await playSession(null);
+    ok(bodyHas("+1 heart earned"), "practice restored a heart");
+    $("#goHome").click();
+    await tick(50);
+
+    log("— finish the research project wizard → artifact —");
+    clickTab("#/quest");
+    await tick(40);
+    ok($all(".slot-card.locked").length >= 1, "startup one-pager slot locked until its course checkpoint");
+    $all(".slot-card").filter(function (s) { return s.textContent.indexOf("Research Project") !== -1; })[0].click();
+    await tick(50);
+    var wizGuard = 0;
+    while (bodyHas("Step ") && $("#wizNext") && wizGuard++ < 12) {
+      var ta2 = $("#wizText");
+      if (ta2) {
+        ta2.value = "To what extent does homework improve real learning for grade nine students every week?";
+        ta2.dispatchEvent(new Event("input", { bubbles: true }));
+        await tick(20);
+      } else if ($all(".check-row").length) {
+        $all(".check-row").forEach(function (r) { r.click(); });
+        await tick(20);
+      } else if ($all(".choice").length) {
+        $all(".choice")[0].click();
+        await tick(20);
+      }
+      $("#wizNext").click();
+      await tick(50);
+    }
+    ok(bodyHas("Mini Research Project"), "completed wizard renders the portfolio artifact");
+    ok($("#redoBtn"), "artifact offers improve/edit");
+    $("#backBtn").click();
+    await tick(40);
+    ok(bodyHas("Completed — tap to view"), "project slot marked completed");
+
+    log("— contest goal lifecycle —");
+    $all(".slot-card").filter(function (s) { return s.textContent.indexOf("Contest Entry") !== -1; })[0].click();
+    await tick(40);
+    $all("[data-adv]")[0].click();
+    await tick(40);
+    $all("[data-adv]")[0].click();
+    await tick(40);
+    ok(bodyHas("In your portfolio!"), "contest advanced preparing → submitted → finished");
+    $("#backBtn").click();
+    await tick(40);
+
     log("— switch to teacher —");
     clickTab("#/profile");
     await tick(40);
@@ -487,6 +563,53 @@
     $("#resetBtn").click();
     await tick(60);
     ok(RQ_DATA.nodeById("l1").title === "What is Research?", "reset restores built-in content");
+
+    log("— admin: create a whole new course and PLAY it —");
+    clickTab("#/admin");
+    await tick(40);
+    $("#newCourse").click();
+    await tick(50);
+    ok($("#cTitle"), "new course opens in the editor");
+    $("#cTitle").value = "Chess Thinking";
+    $("#cIcon").value = "♟️";
+    $("#saveCourse").click();
+    await tick(50);
+    $all("[data-ch]")[0].click();
+    await tick(40);
+    $all("[data-edit]")[0].click();
+    await tick(40);
+    var newNodeId = location.hash.slice("#/admin-node/".length);
+    $all("[data-new]").filter(function (b) { return b.getAttribute("data-new") === "mcq"; })[0].click();
+    await tick(40);
+    $("#ePrompt").value = "How does a knight move?";
+    $("#eChoices").value = "In an L-shape\nOnly straight lines forever\nDiagonally like a bishop";
+    $("#eAnswer").value = "1";
+    $("#eExplain").value = "Knights jump in an L: two squares one way, one square sideways.";
+    $("#eNewCid").value = "chess-knight";
+    $("#eNewTerm").value = "Knight move";
+    $("#eNewDef").value = "The L-shaped jump unique to the knight";
+    $("#saveEx").click();
+    await tick(60);
+    ok($all("[data-ex]").length === 2, "new course lesson has starter card + new question");
+    clickTab("#/home");
+    await tick(50);
+    ok($all(".course-card").length === 4, "course picker shows the admin-created course");
+    $all(".course-card").filter(function (c) { return c.textContent.indexOf("Chess Thinking") !== -1; })[0].click();
+    await tick(50);
+    ok(bodyHas("Chapter 1"), "new course path renders");
+    $(".path-node.available").click();
+    await tick(50);
+    var chessFirst = RQ.Player.currentExercise();
+    ok(chessFirst && chessFirst.type === "info", "admin course lesson opens with its theory card");
+    await playSession(null);
+    ok(bodyHas("Lesson complete"), "admin-created course is fully playable");
+    $("#goHome").click();
+    await tick(50);
+    clickTab("#/admin-data");
+    await tick(40);
+    $("#resetBtn").click();
+    await tick(60);
+    ok(RQ_DATA.courses.length === 3, "cleanup: back to 3 built-in courses");
 
     document.title = "E2E PASS (" + checks + " checks)";
     log("E2E PASS (" + checks + " checks)");

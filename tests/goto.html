@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>goto</title></head>
+<body>
+<script>
+  // Visual-QA helper: switch the logged-in profile by name and jump to a
+  // route, straight through localStorage (no app scripts needed).
+  //   goto.html?u=Aliya&go=%23/quest
+  //   goto.html?u=Ms.%20Rivera&go=student:Aliya   → teacher drill-down route
+  var params = new URLSearchParams(location.search);
+  try {
+    var raw = localStorage.getItem("rq_state_v1");
+    if (raw) {
+      var st = JSON.parse(raw);
+      function idByName(name) {
+        for (var k in st.users) if (st.users[k].name === name) return k;
+        return null;
+      }
+      var u = params.get("u");
+      st.currentUserId = u && u !== "none" ? idByName(u) : null;
+      localStorage.setItem("rq_state_v1", JSON.stringify(st));
+      var go = params.get("go") || "#/";
+      if (go.indexOf("student:") === 0) go = "#/teacher-student/" + idByName(go.slice(8));
+      location.replace("../index.html" + go);
+    } else {
+      document.body.textContent = "no state — run seed first";
+    }
+  } catch (e) {
+    document.body.textContent = "goto error: " + e.message;
+  }
+</script>
+</body>
+</html>

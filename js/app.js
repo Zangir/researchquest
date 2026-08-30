@@ -345,7 +345,7 @@
     App.render();
   };
 
-  if (typeof document !== "undefined") {
+  if (typeof document !== "undefined" && !global.RQ_GALLERY) {
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", App.boot);
     } else {

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>gallery</title>
+  <link rel="stylesheet" href="../css/styles.css">
+  <script>
+    window.RQ_GALLERY = true; // stop App.boot — this page drives the player itself
+    window.AudioContext = undefined;
+    window.webkitAudioContext = undefined;
+  </script>
+  <script src="../js/core/util.js"></script>
+  <script src="../js/core/srs.js"></script>
+  <script src="../js/core/engine.js"></script>
+  <script src="../js/core/store.js"></script>
+  <script src="../js/core/teacher.js"></script>
+  <script src="../js/core/validate.js"></script>
+  <script src="../js/data/concepts.js"></script>
+  <script src="../js/data/lessons.js"></script>
+  <script src="../js/data/chapter.js"></script>
+  <script src="../js/data/writing.js"></script>
+  <script src="../js/data/startup.js"></script>
+  <script src="../js/data/quests.js"></script>
+  <script src="../js/data/courses.js"></script>
+  <script src="../js/core/demo.js"></script>
+  <script src="../js/ui/player.js"></script>
+  <script src="../js/ui/views-auth.js"></script>
+  <script src="../js/ui/views-student.js"></script>
+  <script src="../js/ui/views-quest.js"></script>
+  <script src="../js/ui/views-teacher.js"></script>
+  <script src="../js/ui/views-admin.js"></script>
+  <script src="../js/app.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" role="status"></div>
+<script>
+  /* Visual-QA gallery: render ONE exercise type in the real player.
+   *   gallery.html?ex=mcq | fillblank | match | order | typeinopen | truefalse
+   *   &bad=1 → submit a wrong answer so the red feedback banner shows.
+   */
+  window.addEventListener("load", function () {
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var kind = params.get("ex") || "mcq";
+      var bad = params.get("bad") === "1";
+
+      RQ.Store.init(window.localStorage);
+      if (!RQ.Demo.isSeeded()) RQ.Demo.seed();
+      var users = RQ.Store.allUsers().filter(function (u) { return u.role === "student"; });
+      if (users.length) RQ.Store.login(users[0].id);
+
+      var EX = {
+        mcq: { id: "g1", type: "mcq", concept: "research", lesson: "l1", tip: "Research is more than searching — it follows a plan.",
+          prompt: "Which of these is actually research?",
+          choices: ["Testing 30 volunteers with a method and analysing the results", "Reading one blog post", "Asking a friend's opinion", "Copying a paragraph from Wikipedia"],
+          answer: 0, explain: "Research is systematic: method + evidence + a focused question." },
+        truefalse: { id: "g2", type: "truefalse", concept: "extended-essay", lesson: "l1",
+          statement: "The Extended Essay has a hard limit of 4,000 words.", answer: true,
+          explain: "True — examiners stop reading at the cap." },
+        fillblank: { id: "g3", type: "fillblank", concept: "research", lesson: "l1", prompt: "Complete the definition.",
+          text: "Research is a ___ investigation that gathers evidence to answer a focused question.",
+          options: ["systematic", "random", "quick", "secret"], answer: "systematic",
+          explain: "The magic word is systematic." },
+        match: { id: "g4", type: "match", concept: "primary-source", lesson: "l3", prompt: "Match each term to its meaning:",
+          pairs: [["Primary source", "First-hand data you collected"], ["Secondary source", "Someone else's analysis"], ["Literature review", "Survey of existing writing"], ["RRS", "Your personal research log"]],
+          explain: "Source vocabulary is the bedrock of research talk." },
+        order: { id: "g5", type: "order", concept: "inquiry-cycle", lesson: "l1", prompt: "Put the inquiry cycle in order:",
+          items: ["Ask a question", "Investigate and gather evidence", "Reflect on what you found", "Ask new, deeper questions"],
+          correctOrder: [0, 1, 2, 3], explain: "Question → investigate → reflect → repeat." },
+        typeinopen: { id: "g6", type: "typein", open: true, concept: "higher-order", lesson: "l2",
+          prompt: "Your turn! Write your own higher-order research question about school lunches.",
+          placeholder: "To what extent does…?",
+          checks: [
+            { kind: "regex", pattern: "^(to what extent|how|why|what)", flags: "i", hint: "Start with a stem like 'To what extent'" },
+            { kind: "includes", s: "?", hint: "End with a question mark" },
+            { kind: "minWords", n: 6, hint: "A focused question needs at least 6 words" }
+          ],
+          explain: "Asking questions like a real researcher!" }
+      };
+
+      var container = document.getElementById("app");
+      container.innerHTML = "";
+      var node = { id: null, title: "Gallery", exercises: [EX[kind] || EX.mcq] };
+      RQ.Player.start(node, "practice", container);
+
+      if (bad) {
+        // Synchronous interactions so the plain --screenshot capture
+        // (taken right after load) already shows the red feedback banner.
+        var wrong = document.querySelectorAll(".choice")[1];
+        if (wrong) {
+          wrong.click();
+          var check = document.getElementById("checkBtn");
+          if (check) check.click();
+        }
+        document.title = "GALLERY " + kind + " BAD";
+      } else {
+        document.title = "GALLERY " + kind;
+      }
+    })();
+  });
+</script>
+</body>
+</html>

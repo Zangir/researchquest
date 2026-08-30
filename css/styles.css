@@ -346,6 +346,14 @@ button { font-family: inherit; }
 
 /* order steps */
 .order-area { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; min-height: 60px; }
+.order-area:empty {
+  border: 2px dashed var(--line); border-radius: 14px;
+  align-items: center; justify-content: center;
+}
+.order-area:empty::after {
+  content: "Tap the steps below in the right order";
+  color: var(--muted); font-weight: 700; font-size: 13px; padding: 18px 0;
+}
 .order-slot {
   border: 2px dashed var(--line); border-radius: 12px; padding: 10px 12px;
   font-weight: 700; background: #fbfaff; display: flex; gap: 8px; align-items: center;

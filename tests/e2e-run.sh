@@ -38,7 +38,7 @@ sleep 1
 CHROME_PID=$!
 
 VERDICT=""
-for _ in $(seq 1 90); do
+for _ in $(seq 1 180); do
   VERDICT=$(grep -o '__e2e__/[^ "]*' "$LOG" | head -1)
   [ -n "$VERDICT" ] && break
   if ! kill -0 "$CHROME_PID" 2>/dev/null; then

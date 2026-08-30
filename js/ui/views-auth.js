@@ -22,7 +22,7 @@
               '<button class="profile-item" data-id="' + u.id + '">' +
               '<span class="pava">' + u.avatar + "</span>" +
               "<div><div>" + Util.escapeHtml(u.name) + "</div>" +
-              '<div class="meta">' + (u.role === "teacher" ? "🎓 Teacher" : "🎒 Student") +
+              '<div class="meta">' + (u.role === "teacher" ? "🎓 Teacher" : u.role === "admin" ? "🛡️ Admin" : "🎒 Student") +
               (u.demo ? " · demo" : "") + "</div></div>" +
               '<span class="grow"></span><span style="color:var(--muted)">›</span>' +
               "</button>"
