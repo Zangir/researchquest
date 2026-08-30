@@ -7,6 +7,13 @@
   <meta name="theme-color" content="#6d5ae6">
   <title>ResearchQuest — learn to research, one quest at a time</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💎</text></svg>">
+  <!-- PWA: installable on iPhone (Safari → Share → Add to Home Screen) and Android (Chrome → Install app) -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="ResearchQuest">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -19,6 +26,7 @@
   <script src="js/core/engine.js"></script>
   <script src="js/core/store.js"></script>
   <script src="js/core/teacher.js"></script>
+  <script src="js/core/validate.js"></script>
 
   <!-- curriculum data (courses.js assembles everything, load it last) -->
   <script src="js/data/concepts.js"></script>
@@ -38,6 +46,7 @@
   <script src="js/ui/views-student.js"></script>
   <script src="js/ui/views-quest.js"></script>
   <script src="js/ui/views-teacher.js"></script>
+  <script src="js/ui/views-admin.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

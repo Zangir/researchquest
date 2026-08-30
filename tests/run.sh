@@ -20,6 +20,7 @@ cat \
   js/core/engine.js \
   js/core/store.js \
   js/core/teacher.js \
+  js/core/validate.js \
   js/data/concepts.js \
   js/data/lessons.js \
   js/data/chapter.js \
@@ -33,6 +34,7 @@ cat \
   js/ui/views-student.js \
   js/ui/views-quest.js \
   js/ui/views-teacher.js \
+  js/ui/views-admin.js \
   js/app.js \
   tests/lib.js \
   tests/test-core.js \
@@ -40,6 +42,7 @@ cat \
   tests/test-content.js \
   tests/test-teacher-demo.js \
   tests/test-flows.js \
+  tests/test-admin.js \
   > "$BUNDLE"
 
 echo "testSummary();" >> "$BUNDLE"

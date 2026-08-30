@@ -40,12 +40,16 @@
       "<p>Learn to research, one quest at a time.<br>Bite-size lessons for the IB Extended Essay.</p>" +
       "</div>" +
       '<button class="btn mt24" id="newAccount">Get started</button>' +
+      '<button class="btn ghost mt8" id="installBtn">📲 Install as an app</button>' +
       profilesHtml +
       '<p class="muted small center mt24">' + Util.escapeHtml(global.RQ_DATA.meta.disclaimer) + "</p>" +
       "</div>";
 
     el.querySelector("#newAccount").onclick = function () {
       global.RQ.App.go("#/new");
+    };
+    el.querySelector("#installBtn").onclick = function () {
+      global.RQ.App.promptInstall();
     };
     el.querySelectorAll(".profile-item").forEach(function (btn) {
       btn.onclick = function () {
@@ -66,6 +70,7 @@
       "</div>" +
       '<div id="formArea" class="mt24"></div>' +
       '<button class="btn ghost mt16" id="backBtn">← Back</button>' +
+      '<p class="center mt8"><button id="roleAdmin" style="background:none;border:none;color:var(--muted);font-weight:700;font-size:12px;cursor:pointer;text-decoration:underline">I\'m an administrator</button></p>' +
       "</div>";
 
     el.querySelector("#backBtn").onclick = function () {
@@ -77,32 +82,47 @@
     el.querySelector("#roleTeacher").onclick = function () {
       renderForm(el, "teacher");
     };
+    el.querySelector("#roleAdmin").onclick = function () {
+      renderForm(el, "admin");
+    };
   };
+
+  var ADMIN_AVATARS = ["🛡️", "🧙", "🤖", "👑"];
 
   function renderForm(el, role) {
     var area = el.querySelector("#formArea");
-    var avatars = role === "teacher" ? TEACHER_AVATARS : STUDENT_AVATARS;
+    var avatars = role === "teacher" ? TEACHER_AVATARS : role === "admin" ? ADMIN_AVATARS : STUDENT_AVATARS;
     var avatarHtml = avatars
       .map(function (a, i) {
         return '<button class="avatar-opt' + (i === 0 ? " selected" : "") + '" data-a="' + a + '">' + a + "</button>";
       })
       .join("");
 
-    var extraField =
-      role === "student"
-        ? '<div class="field"><label>Class code (optional)</label>' +
-          '<input id="fCode" maxlength="6" placeholder="e.g. QUEST1" autocomplete="off" style="text-transform:uppercase">' +
-          '<div class="muted small mt8">Your teacher gives you this. Try <b>QUEST1</b> to join the demo class!</div></div>'
-        : '<div class="field"><label>Name your class</label>' +
-          '<input id="fClass" maxlength="30" placeholder="e.g. IB Class of 2027"></div>';
+    var extraField;
+    if (role === "student") {
+      extraField =
+        '<div class="field"><label>Class code (optional)</label>' +
+        '<input id="fCode" maxlength="6" placeholder="e.g. QUEST1" autocomplete="off" style="text-transform:uppercase">' +
+        '<div class="muted small mt8">Your teacher gives you this. Try <b>QUEST1</b> to join the demo class!</div></div>';
+    } else if (role === "teacher") {
+      extraField =
+        '<div class="field"><label>Name your class</label>' +
+        '<input id="fClass" maxlength="30" placeholder="e.g. IB Class of 2027"></div>';
+    } else {
+      extraField =
+        '<div class="field"><label>Admin access code</label>' +
+        '<input id="fAdminCode" maxlength="20" placeholder="ask the platform owner" autocomplete="off">' +
+        '<div class="muted small mt8">Admins can create and edit courses, manage users and export/import content.</div></div>';
+    }
 
+    var ctaText = role === "teacher" ? "Create teacher account" : role === "admin" ? "Create admin account" : "Start learning";
     area.innerHTML =
       '<div class="card">' +
       '<div class="field"><label>Your name</label><input id="fName" maxlength="20" placeholder="' +
-      (role === "teacher" ? "e.g. Mr. Chen" : "e.g. Alex") + '"></div>' +
+      (role === "teacher" ? "e.g. Mr. Chen" : role === "admin" ? "e.g. Zangir" : "e.g. Alex") + '"></div>' +
       '<div class="field"><label>Choose your avatar</label><div class="avatar-picker">' + avatarHtml + "</div></div>" +
       extraField +
-      '<button class="btn" id="createBtn">' + (role === "teacher" ? "Create teacher account" : "Start learning") + "</button>" +
+      '<button class="btn" id="createBtn">' + ctaText + "</button>" +
       '<div class="muted small mt8 center" id="formErr"></div>' +
       "</div>";
 
@@ -131,6 +151,15 @@
         var student = Store.createUser({ role: "student", name: name, avatar: chosen, classCode: code });
         Store.login(student.id);
         global.RQ.App.go("#/courses");
+      } else if (role === "admin") {
+        var adminCode = (area.querySelector("#fAdminCode").value || "").trim();
+        if (adminCode !== Store.ADMIN_CODE) {
+          err.textContent = "Wrong admin code.";
+          return;
+        }
+        var admin = Store.createUser({ role: "admin", name: name, avatar: chosen });
+        Store.login(admin.id);
+        global.RQ.App.go("#/admin");
       } else {
         var className = area.querySelector("#fClass").value.trim() || name + "'s class";
         var teacher = Store.createUser({ role: "teacher", name: name, avatar: chosen });

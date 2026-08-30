@@ -29,11 +29,12 @@
 
   function hudHtml(user) {
     if (!user) return "";
-    if (user.role === "teacher") {
+    if (user.role === "teacher" || user.role === "admin") {
       return (
         '<div class="hud"><div class="hud-inner">' +
         '<span class="hud-brand">🐦‍⬛ ResearchQuest</span>' +
         '<span class="grow"></span>' +
+        (user.role === "admin" ? '<span class="pill gold">ADMIN</span> ' : "") +
         '<span class="hud-stat">' + user.avatar + " " + Util.escapeHtml(user.name) + "</span>" +
         "</div></div>"
       );
@@ -61,7 +62,13 @@
       );
     }
     var html = '<nav class="tabbar"><div class="tabbar-inner">';
-    if (user.role === "teacher") {
+    if (user.role === "admin") {
+      html +=
+        tab("#/admin", "🛠️", "Content", route.indexOf("#/admin") === 0 && route.indexOf("users") === -1 && route.indexOf("data") === -1) +
+        tab("#/admin-users", "👥", "Users", route === "#/admin-users") +
+        tab("#/home", "👀", "Preview", route === "#/home" || route === "#/courses") +
+        tab("#/admin-data", "📦", "Data", route === "#/admin-data");
+    } else if (user.role === "teacher") {
       html +=
         tab("#/teacher", "🏫", "Class", route === "#/teacher" || route.indexOf("#/teacher-student/") === 0) +
         tab("#/teacher-inbox", "📥", "Inbox", route.indexOf("teacher-inbox") !== -1, Store.openThreadsForTeacher(Store.teacherClasses(user.id).map(function (c) { return c.code; })) > 0) +
@@ -104,14 +111,18 @@
     // submitting answers into a detached DOM.
     if (!inSession && Player.active()) Player.quit();
 
-    // Role fences: teachers have no student surface and vice versa.
+    // Role fences. Admins may go anywhere (incl. student surface, to preview
+    // content as a learner); teachers and students keep their own areas.
     if (user) {
       var studentOnly =
         inSession || route === "#/home" || route === "#/review" || route === "#/profile" ||
         route === "#/mentor" || route === "#/placement-intro" || route === "#/courses" ||
         route === "#/quest" || route === "#/contests" || route.indexOf("#/wizard/") === 0;
       if (user.role === "teacher" && studentOnly) return App.go("#/teacher");
-      if (user.role !== "teacher" && route.indexOf("#/teacher") === 0) return App.go("#/home");
+      if (user.role === "student" && route.indexOf("#/teacher") === 0) return App.go("#/home");
+      if (user.role !== "admin" && route.indexOf("#/admin") === 0) {
+        return App.go(user.role === "teacher" ? "#/teacher" : "#/home");
+      }
     }
 
     root.innerHTML = "";
@@ -119,8 +130,24 @@
     root.appendChild(content);
 
     if (route === "#/" || route === "") {
-      if (user) return App.go(user.role === "teacher" ? "#/teacher" : "#/home");
+      if (user) return App.go(user.role === "teacher" ? "#/teacher" : user.role === "admin" ? "#/admin" : "#/home");
       global.RQ.VAuth.welcome(content);
+    } else if (route === "#/admin") {
+      global.RQ.VAdmin.content(content);
+    } else if (route === "#/admin-users") {
+      global.RQ.VAdmin.users(content);
+    } else if (route === "#/admin-data") {
+      global.RQ.VAdmin.data(content);
+    } else if (route.indexOf("#/admin-course/") === 0) {
+      global.RQ.VAdmin.course(content, route.slice("#/admin-course/".length));
+    } else if (route.indexOf("#/admin-chapter/") === 0) {
+      var chParts = route.slice("#/admin-chapter/".length).split("/");
+      global.RQ.VAdmin.chapter(content, chParts[0], chParts[1]);
+    } else if (route.indexOf("#/admin-node/") === 0) {
+      global.RQ.VAdmin.node(content, route.slice("#/admin-node/".length));
+    } else if (route.indexOf("#/admin-ex/") === 0) {
+      var exParts = route.slice("#/admin-ex/".length).split("/");
+      global.RQ.VAdmin.exercise(content, exParts[0], exParts.slice(1).join("/"));
     } else if (route === "#/new") {
       global.RQ.VAuth.create(content);
     } else if (route === "#/placement-intro") {
@@ -228,11 +255,53 @@
     };
   }
 
+  /* ---------- PWA: install prompt + service worker ---------- */
+
+  App.installPrompt = null;
+
+  App.promptInstall = function () {
+    if (App.installPrompt) {
+      App.installPrompt.prompt();
+      App.installPrompt = null;
+      return;
+    }
+    var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    alert(
+      isIOS
+        ? "Install on iPhone/iPad:\n\n1. Tap the Share button (square with arrow) in Safari\n2. Scroll and tap “Add to Home Screen”\n3. Tap Add — ResearchQuest appears as an app!"
+        : "Install:\n\nAndroid (Chrome): menu ⋮ → “Install app” / “Add to Home screen”.\nDesktop (Chrome/Edge): the install icon in the address bar."
+    );
+  };
+
   /* ---------- boot ---------- */
 
   App.boot = function () {
     Store.init(window.localStorage);
     global.RQ.Demo.seed();
+
+    // Admin content override (courses edited on this device) is applied
+    // before the first render; a corrupt override falls back to built-in.
+    var override = Store.contentOverride();
+    if (override) {
+      try {
+        global.RQ_DATA.rebuild(override);
+      } catch (e) {
+        Store.clearContentOverride();
+        global.RQ_DATA.rebuild(null);
+      }
+    }
+
+    if (
+      "serviceWorker" in navigator &&
+      (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")
+    ) {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      App.installPrompt = e;
+    });
+
     Store.onChange(function () {
       /* re-render happens on navigation; HUD numbers refresh there */
     });

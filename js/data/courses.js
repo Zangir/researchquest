@@ -1,6 +1,10 @@
 /* ResearchQuest — course assembly (loaded AFTER all data files).
- * Wraps the EE chapter into a course, registers the other courses, and
- * builds the cross-course indexes the app and tests rely on. */
+ *
+ * Builds the base course list from the static data files, then exposes
+ * D.rebuild(override) so an admin content override (stored locally) can
+ * replace courses/concepts at runtime — the whole app reads only the
+ * derived indexes built here.
+ */
 (function (global) {
   "use strict";
 
@@ -44,32 +48,62 @@
     ]
   };
 
-  D.courses = [courseEE];
-  if (D.courseWriting) D.courses.push(D.courseWriting);
-  if (D.courseStartup) D.courses.push(D.courseStartup);
+  var baseCourses = [courseEE];
+  if (D.courseWriting) baseCourses.push(D.courseWriting);
+  if (D.courseStartup) baseCourses.push(D.courseStartup);
 
-  D.courseById = {};
-  D.allNodes = [];
-  var lessonsAll = [];
+  D.baseCourses = baseCourses;
+  D.baseConcepts = D.concepts;
 
-  for (var c = 0; c < D.courses.length; c++) {
-    var course = D.courses[c];
-    D.courseById[course.id] = course;
-    for (var ch = 0; ch < course.chapters.length; ch++) {
-      var chapter = course.chapters[ch];
-      for (var n = 0; n < chapter.nodes.length; n++) {
-        var node = chapter.nodes[n];
-        node.course = course.id;
-        node.chapter = chapter.id;
-        D.allNodes.push(node);
-        if (node.kind === "lesson") {
-          lessonsAll.push({ id: node.id, title: node.title, courseIcon: course.icon, courseId: course.id });
+  /**
+   * (Re)build every derived index from a course list. Pass an admin
+   * override {courses, concepts} to replace built-in content; pass null to
+   * use the built-in files.
+   */
+  D.rebuild = function (override) {
+    D.courses = override && override.courses ? override.courses : D.baseCourses;
+    D.concepts = override && override.concepts ? override.concepts : D.baseConcepts;
+    D.override = !!override;
+
+    D.courseById = {};
+    D.allNodes = [];
+    var lessonsAll = [];
+
+    for (var c = 0; c < D.courses.length; c++) {
+      var course = D.courses[c];
+      D.courseById[course.id] = course;
+      for (var ch = 0; ch < course.chapters.length; ch++) {
+        var chapter = course.chapters[ch];
+        for (var n = 0; n < chapter.nodes.length; n++) {
+          var node = chapter.nodes[n];
+          node.course = course.id;
+          node.chapter = chapter.id;
+          D.allNodes.push(node);
+          if (node.kind === "lesson") {
+            lessonsAll.push({ id: node.id, title: node.title, courseIcon: course.icon, courseId: course.id });
+          }
         }
       }
     }
-  }
 
-  D.lessonsAll = lessonsAll;
+    D.lessonsAll = lessonsAll;
+
+    /* Concept→exercises index over lessons and non-exam practice nodes
+       (exam questions stay out so reviews don't leak them). Info cards and
+       open writing tasks are skipped. */
+    var map = {};
+    for (var i = 0; i < D.allNodes.length; i++) {
+      var nd = D.allNodes[i];
+      if (nd.kind === "exam") continue;
+      for (var e = 0; e < nd.exercises.length; e++) {
+        var ex = nd.exercises[e];
+        if (!ex.concept || ex.type === "info" || (ex.type === "typein" && ex.open)) continue;
+        if (!map[ex.concept]) map[ex.concept] = [];
+        map[ex.concept].push(ex);
+      }
+    }
+    D.exercisesByConcept = map;
+  };
 
   /** Flat node list for one course (chapter order preserved). */
   D.courseNodes = function (courseId) {
@@ -89,21 +123,5 @@
     return null;
   };
 
-  /* Rebuild the concept→exercises index over ALL courses (lessons and
-     non-exam practice nodes; exam/checkpoint questions stay out so reviews
-     don't leak exam items). Info cards carry no concept and are skipped. */
-  D.exercisesByConcept = (function () {
-    var map = {};
-    for (var i = 0; i < D.allNodes.length; i++) {
-      var node = D.allNodes[i];
-      if (node.kind === "exam") continue;
-      for (var e = 0; e < node.exercises.length; e++) {
-        var ex = node.exercises[e];
-        if (!ex.concept || ex.type === "info" || (ex.type === "typein" && ex.open)) continue;
-        if (!map[ex.concept]) map[ex.concept] = [];
-        map[ex.concept].push(ex);
-      }
-    }
-    return map;
-  })();
+  D.rebuild(null);
 })(typeof window !== "undefined" ? window : globalThis);

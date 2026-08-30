@@ -33,7 +33,27 @@
 - 🔥 Concept heatmap (reteach candidates in red) + per-student drill-down by course
 - 📥 Mentor inbox
 
-**Demo mode:** the app seeds a demo class — code **QUEST1**, teacher "Ms. Rivera", six students with realistic histories including a completed research project and a live contest goal.
+**Demo mode:** the app seeds a demo class — code **QUEST1**, teacher "Ms. Rivera", an admin "Root", and six students with realistic histories including a completed research project and a live contest goal.
+
+## 📱 Mobile app (PWA)
+
+ResearchQuest is an installable Progressive Web App — same features, app-like experience, works offline:
+
+- **iPhone / iPad:** open the site in Safari → Share → **Add to Home Screen**
+- **Android:** open in Chrome → the **Install app** prompt (or menu ⋮ → *Add to Home screen*)
+- **Desktop:** install icon in Chrome/Edge address bar
+
+Full offline support via a service worker (bump `VERSION` in `sw.js` on each deploy). The same codebase wraps into App Store / Google Play binaries later via Capacitor once developer accounts exist.
+
+## 🛡️ Admin console
+
+Admins can do everything with content and users — sign up via **"I'm an administrator"** with access code **`PIP-ADMIN`** (or use the demo **Root** profile):
+
+- **Content:** create/edit/delete courses, chapters, lessons, checkpoints and every exercise type through forms — validated with the same rules as built-in content (including the no-longest-answer heuristic check) and hot-applied instantly
+- **Users:** view all profiles, grant crystals, refill hearts, delete users
+- **Data:** export the full content pack as JSON, import a pack (validated), reset to built-in content
+
+MVP note: content edits live on the editing device (localStorage) — share via export/import; the v0.2 backend makes them global.
 
 ## Run it
 

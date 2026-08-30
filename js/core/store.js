@@ -13,8 +13,13 @@
   var Engine = global.RQ.Engine;
 
   var KEY = "rq_state_v1";
+  var CONTENT_KEY = "rq_content_v1";
 
   var Store = {};
+
+  /** Access code required to create an admin profile (MVP: shared code —
+   * this is a device-local app; real auth arrives with the backend). */
+  Store.ADMIN_CODE = "PIP-ADMIN";
 
   Store.HEART_MAX = 5;
   Store.HEART_REFILL_MS = 60 * 60 * 1000; // 1 heart per hour
@@ -109,6 +114,40 @@
     Store.save();
   };
 
+  /* ---------------- admin content override ---------------- */
+
+  Store.contentOverride = function () {
+    var raw = backend.getItem(CONTENT_KEY);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+  };
+
+  Store.saveContentOverride = function (override) {
+    backend.setItem(CONTENT_KEY, JSON.stringify(override));
+  };
+
+  Store.clearContentOverride = function () {
+    backend.removeItem(CONTENT_KEY);
+  };
+
+  /** Admin: remove a user (and their mentor threads). */
+  Store.deleteUser = function (id) {
+    var st = Store.state();
+    delete st.users[id];
+    st.order = st.order.filter(function (uid) {
+      return uid !== id;
+    });
+    st.threads = st.threads.filter(function (t) {
+      return t.studentId !== id;
+    });
+    if (st.currentUserId === id) st.currentUserId = null;
+    Store.save();
+  };
+
   /* ---------------- accounts ---------------- */
 
   Store.createUser = function (opts, now) {
@@ -116,9 +155,9 @@
     var st = Store.state();
     var user = {
       id: Util.uid("u"),
-      role: opts.role, // 'student' | 'teacher'
+      role: opts.role, // 'student' | 'teacher' | 'admin'
       name: opts.name,
-      avatar: opts.avatar || (opts.role === "teacher" ? "🦉" : "🙂"),
+      avatar: opts.avatar || (opts.role === "teacher" ? "🦉" : opts.role === "admin" ? "🛡️" : "🙂"),
       classCode: opts.classCode || null,
       createdAt: now,
       demo: !!opts.demo,

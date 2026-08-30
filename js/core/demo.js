@@ -129,6 +129,9 @@
     );
     Store.createClass(teacher.id, "IB Class of 2027", Demo.CLASS_CODE);
 
+    // Demo admin so testers can explore the admin console instantly.
+    Store.createUser({ role: "admin", name: "Root", avatar: "🛡️", demo: true }, now - 21 * Util.DAY_MS);
+
     var studentSpecs = [
       { name: "Aliya", avatar: "🦊", nodesDone: 6, accuracy: 0.93, daysAgoStart: 14, streaky: true },
       { name: "Marco", avatar: "🐼", nodesDone: 4, accuracy: 0.82, daysAgoStart: 12, streaky: true },

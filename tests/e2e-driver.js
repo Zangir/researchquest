@@ -193,8 +193,15 @@
   async function run() {
     await tick(60); // let App.boot render
 
+    // Headless Chrome auto-dismisses dialogs (confirm() → false) — accept all.
+    window.confirm = function () {
+      return true;
+    };
+
     // Clean slate + demo class, exactly like a first visit.
     RQ.Store.resetAll();
+    RQ.Store.clearContentOverride();
+    RQ_DATA.rebuild(null);
     RQ.Demo.seed();
     location.hash = "#/";
     RQ.App.render();
@@ -202,7 +209,8 @@
 
     log("— welcome —");
     ok($("#newAccount"), "welcome screen renders");
-    ok($all(".profile-item").length === 7, "7 demo profiles listed (1 teacher + 6 students)");
+    ok($all(".profile-item").length === 8, "8 demo profiles listed (teacher + admin + 6 students)");
+    ok($("#installBtn"), "PWA install button present");
     ok(bodyHas("not affiliated"), "IB disclaimer shown");
 
     log("— signup —");
@@ -420,6 +428,63 @@
     RQ.Store.init(window.localStorage);
     ok(RQ.Store.currentUser() && RQ.Store.currentUser().id === saved, "state survives re-init from localStorage");
     ok(RQ.Store.currentUser().economy.crystals >= 30, "economy persisted");
+
+    log("— admin console —");
+    clickTab("#/profile");
+    await tick(40);
+    $("#switchProfile").click();
+    await tick(40);
+    $("#newAccount").click();
+    await tick(40);
+    $("#roleAdmin").click();
+    await tick(30);
+    $("#fName").value = "Boss";
+    $("#fAdminCode").value = "WRONG";
+    $("#createBtn").click();
+    await tick(30);
+    ok(bodyHas("Wrong admin code"), "wrong admin code rejected");
+    $("#fAdminCode").value = "PIP-ADMIN";
+    $("#createBtn").click();
+    await tick(50);
+    ok(bodyHas("built-in content"), "admin console renders (content tab)");
+    ok($all(".course-card").length === 3, "admin sees 3 editable courses");
+
+    log("— admin: edit a lesson —");
+    $all(".course-card")[0].click();
+    await tick(40);
+    ok($("#cTitle"), "course editor form renders");
+    $all("[data-ch]")[0].click();
+    await tick(40);
+    ok($("#chTitle"), "chapter editor form renders");
+    $all("[data-edit]")[0].click();
+    await tick(40);
+    ok($("#nTitle"), "node editor form renders");
+    var exCountBefore = $all("[data-ex]").length;
+    $("#nTitle").value = "What is Research? (v2)";
+    $("#saveNode").click();
+    await tick(60);
+    ok(RQ_DATA.nodeById("l1").title === "What is Research? (v2)", "edit applied live to the data layer");
+
+    log("— admin: add an exercise —");
+    $all("[data-new]").filter(function (b) { return b.getAttribute("data-new") === "mcq"; })[0].click();
+    await tick(40);
+    ok($("#eChoices"), "exercise form renders");
+    $("#ePrompt").value = "Admin question: what makes research systematic?";
+    $("#eChoices").value = "A method\nGuessing repeatedly until it works\nLuck and confidence";
+    $("#eAnswer").value = "1";
+    $("#eExplain").value = "A method — planned steps to gather and analyse evidence.";
+    $("#saveEx").click();
+    await tick(60);
+    ok($all("[data-ex]").length === exCountBefore + 1, "exercise added to the lesson");
+
+    log("— admin: data tab + reset —");
+    clickTab("#/admin-data");
+    await tick(40);
+    ok(bodyHas("custom content active"), "override status shown");
+    ok($("#exportBtn"), "export available");
+    $("#resetBtn").click();
+    await tick(60);
+    ok(RQ_DATA.nodeById("l1").title === "What is Research?", "reset restores built-in content");
 
     document.title = "E2E PASS (" + checks + " checks)";
     log("E2E PASS (" + checks + " checks)");
