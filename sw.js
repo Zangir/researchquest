@@ -5,7 +5,7 @@
  * deploy — the browser refetches sw.js on each visit, a changed VERSION
  * installs the new cache and activate cleans up the old one.
  */
-var VERSION = "rq-v0.3.0";
+var VERSION = "rq-v0.4.0";
 
 var ASSETS = [
   "./",
@@ -75,7 +75,11 @@ self.addEventListener("activate", function (event) {
 
 self.addEventListener("fetch", function (event) {
   var req = event.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  var url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;
+  // The published content pack must always come from the network when
+  // online (admins push course updates there) — never serve it stale.
+  if (url.pathname.indexOf("/content/") !== -1) return;
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (cached) {
       // Serve cached instantly; refresh the cache in the background.

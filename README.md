@@ -35,15 +35,18 @@
 
 **Demo mode:** the app seeds a demo class — code **QUEST1**, teacher "Ms. Rivera", an admin "Root", and six students with realistic histories including a completed research project and a live contest goal.
 
-## 📱 Mobile app (PWA)
+## 📱 Mobile app
 
-ResearchQuest is an installable Progressive Web App — same features, app-like experience, works offline:
+**Android — downloadable APK (real app):**
+➡️ **[Download ResearchQuest.apk](https://github.com/Zangir/researchquest/releases/latest/download/ResearchQuest.apk)** — open it on the phone, allow installing from this source, done. Built and signed automatically by GitHub Actions (`.github/workflows/android.yml`, native WebView wrapper in `android/`); every push to `android/**` publishes a fresh build to the `app-latest` release.
 
-- **iPhone / iPad:** open the site in Safari → Share → **Add to Home Screen**
-- **Android:** open in Chrome → the **Install app** prompt (or menu ⋮ → *Add to Home screen*)
-- **Desktop:** install icon in Chrome/Edge address bar
+**iPhone / iPad — installable PWA:** open the site in Safari → Share → **Add to Home Screen**. (A sideloadable iOS file requires an Apple Developer account + TestFlight — that's the store-release step.)
 
-Full offline support via a service worker (bump `VERSION` in `sw.js` on each deploy). The same codebase wraps into App Store / Google Play binaries later via Capacitor once developer accounts exist.
+Both run fullscreen with offline support via the service worker (bump `VERSION` in `sw.js` on each deploy).
+
+## 🌍 Shared content — GitHub as the course database
+
+When an admin presses **“Publish to all devices”** (Data tab), the current content pack is written to `content/pack.json` in this repo via the GitHub API (using a fine-grained personal token with *Contents: Read and write* on this repo, stored only on the admin's device). **Every app — Android APK, iPhone PWA, browser — fetches the published pack on launch and applies it instantly**, so a course created by one admin appears on all phones. Precedence: local admin drafts → published pack → built-in files; every pack is validated before it's applied. (User accounts/progress remain per-device until the real backend.)
 
 ## 🛡️ Admin console
 

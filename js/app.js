@@ -273,23 +273,59 @@
     );
   };
 
+  /* ---------- content sync (published pack on GitHub) ---------- */
+
+  /** Apply the best available content at startup:
+   *  this device's admin WIP → published pack → built-in files. */
+  App.applyBootContent = function () {
+    var pack = Store.effectiveContent();
+    if (!pack) return;
+    try {
+      var errs = global.RQ.Validate.content(pack);
+      if (errs.length) throw new Error(errs[0]);
+      global.RQ_DATA.rebuild(pack);
+    } catch (e) {
+      Store.clearContentOverride();
+      Store.clearRemotePack();
+      global.RQ_DATA.rebuild(null);
+    }
+  };
+
+  /** Pull the latest published pack from the site (content/pack.json).
+   *  When an admin publishes a course, every device picks it up here. */
+  App.refreshPublishedContent = function (onDone) {
+    if (typeof fetch === "undefined") return;
+    fetch("content/pack.json?ts=" + Date.now(), { cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("no published pack");
+        return res.json();
+      })
+      .then(function (pack) {
+        var changed = JSON.stringify(pack) !== JSON.stringify(Store.remotePack());
+        if (changed && global.RQ.Validate.content(pack).length === 0) {
+          Store.saveRemotePack(pack);
+          // A device with its own admin WIP keeps its local edits on screen.
+          if (!Store.contentOverride()) {
+            global.RQ_DATA.rebuild(pack);
+            App.toast("📚 Course content updated!");
+            App.render();
+          }
+        }
+        if (onDone) onDone(changed);
+      })
+      .catch(function () {
+        if (onDone) onDone(false);
+      });
+  };
+
   /* ---------- boot ---------- */
 
   App.boot = function () {
     Store.init(window.localStorage);
     global.RQ.Demo.seed();
 
-    // Admin content override (courses edited on this device) is applied
-    // before the first render; a corrupt override falls back to built-in.
-    var override = Store.contentOverride();
-    if (override) {
-      try {
-        global.RQ_DATA.rebuild(override);
-      } catch (e) {
-        Store.clearContentOverride();
-        global.RQ_DATA.rebuild(null);
-      }
-    }
+    App.applyBootContent();
+    App.refreshPublishedContent();
 
     if (
       "serviceWorker" in navigator &&

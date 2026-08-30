@@ -126,6 +126,112 @@
     assertEq(data.courses.length, 3);
   });
 
+  suite("Admin: publish to GitHub (content sync)");
+
+  test("b64encode matches known vectors incl. unicode", function () {
+    assertEq(Util.b64encode(""), "");
+    assertEq(Util.b64encode("f"), "Zg==");
+    assertEq(Util.b64encode("fo"), "Zm8=");
+    assertEq(Util.b64encode("foo"), "Zm9v");
+    assertEq(Util.b64encode("hello world"), "aGVsbG8gd29ybGQ=");
+    assertEq(Util.b64encode("café"), "Y2Fmw6k=");
+    assertEq(Util.b64encode("📜💎"), "8J+TnPCfko4=");
+  });
+
+  test("content precedence: local admin WIP > published pack > built-in", function () {
+    Store.init(Store.memoryBackend());
+    assertEq(Store.effectiveContent(), null, "nothing stored → built-in");
+    Store.saveRemotePack({ v: 1, courses: [{ id: "r" }], concepts: {} });
+    assertEq(Store.effectiveContent().courses[0].id, "r", "published pack used");
+    Store.saveContentOverride({ v: 1, courses: [{ id: "local" }], concepts: {} });
+    assertEq(Store.effectiveContent().courses[0].id, "local", "local WIP wins");
+    Store.clearContentOverride();
+    assertEq(Store.effectiveContent().courses[0].id, "r", "falls back to published");
+    Store.clearRemotePack();
+    assertEq(Store.effectiveContent(), null);
+  });
+
+  test("publishContent: first publish PUTs without sha; update includes sha; auth errors are readable", function () {
+    var calls = [];
+    function mockFetch(getStatus, getSha, putStatus) {
+      return function (url, opts) {
+        opts = opts || {};
+        calls.push({ url: url, method: opts.method || "GET", body: opts.body ? JSON.parse(opts.body) : null, auth: (opts.headers || {}).Authorization });
+        var isPut = opts.method === "PUT";
+        var status = isPut ? putStatus : getStatus;
+        return Promise.resolve({
+          ok: status >= 200 && status < 300,
+          status: status,
+          json: function () {
+            return Promise.resolve(getSha ? { sha: getSha } : {});
+          }
+        });
+      };
+    }
+
+    var outcomes = [];
+    // First publish: GET 404 → PUT (201) without sha.
+    calls = [];
+    Store.publishContent("tokA", { hello: 1 }, mockFetch(404, null, 201)).then(
+      function (r) { outcomes.push(["first", r.ok, calls.map(function (c) { return c.method; }).join(","), calls[1].body.sha, calls[1].auth]); },
+      function (e) { outcomes.push(["first-ERR", e.message]); }
+    );
+    if (typeof drainMicrotasks === "function") drainMicrotasks();
+    // Update: GET 200 (sha=abc) → PUT (200) with sha.
+    calls = [];
+    Store.publishContent("tokB", { hello: 2 }, mockFetch(200, "abc", 200)).then(
+      function (r) { outcomes.push(["update", r.ok, calls[1].body.sha]); },
+      function (e) { outcomes.push(["update-ERR", e.message]); }
+    );
+    if (typeof drainMicrotasks === "function") drainMicrotasks();
+    // Bad token: PUT 401 rejects with hint.
+    calls = [];
+    Store.publishContent("bad", { hello: 3 }, mockFetch(404, null, 401)).then(
+      function () { outcomes.push(["auth", "unexpected-ok"]); },
+      function (e) { outcomes.push(["auth-ERR", e.message]); }
+    );
+    if (typeof drainMicrotasks === "function") drainMicrotasks();
+
+    assertEq(outcomes.length, 3, "all three flows settled (microtasks drained)");
+    assertEq(outcomes[0][0], "first");
+    assertEq(outcomes[0][1], true);
+    assertEq(outcomes[0][2], "GET,PUT", "read then write");
+    assertEq(outcomes[0][3], undefined, "no sha on first publish");
+    assertEq(outcomes[0][4], "Bearer tokA");
+    assertEq(outcomes[1][0], "update");
+    assertEq(outcomes[1][2], "abc", "sha included on update");
+    assertEq(outcomes[2][0], "auth-ERR");
+    assert(outcomes[2][1].indexOf("401") !== -1 && outcomes[2][1].indexOf("token") !== -1, "readable auth error");
+  });
+
+  test("boot content application validates and falls back safely", function () {
+    Store.init(Store.memoryBackend());
+    var App = global.RQ.App;
+    // A valid published pack applies at boot.
+    var good = { v: 1, courses: Util.deepClone(data.courses), concepts: Util.deepClone(data.concepts) };
+    good.courses[0].chapters[0].nodes.forEach(function (n) {
+      if (n.id === "l1") n.title = "Synced from GitHub";
+    });
+    Store.saveRemotePack(good);
+    App.applyBootContent();
+    assertEq(data.nodeById("l1").title, "Synced from GitHub", "published pack applied on boot");
+    // A broken pack is discarded and built-in restored.
+    Store.saveRemotePack({ v: 1, courses: [], concepts: {} });
+    App.applyBootContent();
+    assertEq(data.nodeById("l1").title, "What is Research?", "invalid pack → built-in");
+    assertEq(Store.remotePack(), null, "broken pack cleared");
+    data.rebuild(null);
+  });
+
+  test("admin token stored and cleared locally", function () {
+    Store.init(Store.memoryBackend());
+    assertEq(Store.adminToken(), "");
+    Store.saveAdminToken("ghp_x");
+    assertEq(Store.adminToken(), "ghp_x");
+    Store.saveAdminToken("");
+    assertEq(Store.adminToken(), "");
+  });
+
   suite("Admin: users & access");
 
   test("admin role created with shield avatar; demo seeds Root admin", function () {

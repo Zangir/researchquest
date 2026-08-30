@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.zangir.researchquest'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "io.github.zangir.researchquest"
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv("RQ_VERSION_CODE") ?: "1")
+        versionName (System.getenv("RQ_VERSION_NAME") ?: "0.4.0")
+    }
+
+    // Sideload signing for friends-circle testing. The keystore is generated
+    // once by CI and committed so app UPDATES keep installing over the old
+    // version (a changed signature would force uninstall/reinstall).
+    signingConfigs {
+        release {
+            storeFile file("../keystore.jks")
+            storePassword "researchquest"
+            keyAlias "researchquest"
+            keyPassword "researchquest"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

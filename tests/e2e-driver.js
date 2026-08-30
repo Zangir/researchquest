@@ -201,6 +201,7 @@
     // Clean slate + demo class, exactly like a first visit.
     RQ.Store.resetAll();
     RQ.Store.clearContentOverride();
+    RQ.Store.clearRemotePack();
     RQ_DATA.rebuild(null);
     RQ.Demo.seed();
     location.hash = "#/";
@@ -480,7 +481,8 @@
     log("— admin: data tab + reset —");
     clickTab("#/admin-data");
     await tick(40);
-    ok(bodyHas("custom content active"), "override status shown");
+    ok(bodyHas("local edits (not yet published)"), "override status shown");
+    ok($("#publishBtn") && $("#ghToken"), "publish-to-all-devices controls present");
     ok($("#exportBtn"), "export available");
     $("#resetBtn").click();
     await tick(60);

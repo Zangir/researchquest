@@ -134,6 +134,86 @@
     backend.removeItem(CONTENT_KEY);
   };
 
+  /* ---------------- published content ("database on GitHub") ----------------
+   * Admins publish the content pack to content/pack.json in the GitHub repo
+   * (via the Contents API with a personal token stored only on their device).
+   * Every client fetches the published pack on startup — so a course created
+   * by an admin appears on all phones. */
+
+  var REMOTE_KEY = "rq_remote_pack_v1";
+  var TOKEN_KEY = "rq_admin_gh_token";
+
+  Store.PUBLISH_API = "https://api.github.com/repos/Zangir/researchquest/contents/content/pack.json";
+
+  Store.remotePack = function () {
+    var raw = backend.getItem(REMOTE_KEY);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      return null;
+    }
+  };
+
+  Store.saveRemotePack = function (pack) {
+    backend.setItem(REMOTE_KEY, JSON.stringify(pack));
+  };
+
+  Store.clearRemotePack = function () {
+    backend.removeItem(REMOTE_KEY);
+  };
+
+  /** Content precedence: this device's admin WIP → published pack → built-in. */
+  Store.effectiveContent = function () {
+    return Store.contentOverride() || Store.remotePack() || null;
+  };
+
+  Store.adminToken = function () {
+    return backend.getItem(TOKEN_KEY) || "";
+  };
+
+  Store.saveAdminToken = function (token) {
+    if (token) backend.setItem(TOKEN_KEY, token);
+    else backend.removeItem(TOKEN_KEY);
+  };
+
+  /**
+   * Publish a content pack to the GitHub repo (Contents API PUT).
+   * fetchImpl is injectable for tests. Resolves {ok, status, message}.
+   */
+  Store.publishContent = function (token, pack, fetchImpl) {
+    var doFetch = fetchImpl || (typeof fetch !== "undefined" ? fetch : null);
+    if (!doFetch) return Promise.reject(new Error("fetch unavailable"));
+    var headers = {
+      Authorization: "Bearer " + token,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28"
+    };
+    // Existing file's sha is required to update; 404 means first publish.
+    return doFetch(Store.PUBLISH_API, { headers: headers })
+      .then(function (res) {
+        if (res.status === 404) return null;
+        if (!res.ok) throw new Error("GitHub read failed: HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (existing) {
+        var body = {
+          message: "Publish content pack from the admin console",
+          content: global.RQ.Util.b64encode(JSON.stringify(pack))
+        };
+        if (existing && existing.sha) body.sha = existing.sha;
+        return doFetch(Store.PUBLISH_API, {
+          method: "PUT",
+          headers: headers,
+          body: JSON.stringify(body)
+        });
+      })
+      .then(function (res) {
+        if (!res.ok) throw new Error("GitHub write failed: HTTP " + res.status + (res.status === 401 || res.status === 403 ? " — check the token and its repo permissions" : ""));
+        return { ok: true, status: res.status };
+      });
+  };
+
   /** Admin: remove a user (and their mentor threads). */
   Store.deleteUser = function (id) {
     var st = Store.state();

@@ -745,17 +745,33 @@
   VAdmin.data = function (el) {
     var D = global.RQ_DATA;
     var exCount = D.allNodes.reduce(function (a, n) { return a + n.exercises.length; }, 0);
+    var localOv = Store.contentOverride();
+    var remote = Store.remotePack();
+    var sourcePill = localOv
+      ? '<span class="pill gold">local edits (not yet published)</span>'
+      : remote
+        ? '<span class="pill green">published pack (synced to everyone)</span>'
+        : '<span class="pill grey">built-in content</span>';
 
     el.innerHTML =
       '<div class="shell">' +
       '<h1 class="screen-title">📦 Data</h1>' +
-      '<p class="screen-sub">Content lives on this device (MVP). Export a content pack to share with other testers — they import it on their device.</p>' +
+      '<p class="screen-sub">Publish your content to GitHub and every installed app pulls it automatically on launch.</p>' +
       '<div class="card"><b>Status</b>' +
       '<div class="mt8">' +
-      (D.override ? '<span class="pill gold">custom content active</span>' : '<span class="pill grey">built-in content</span>') +
+      sourcePill +
       ' <span class="pill violet">' + D.courses.length + " courses</span> <span class='pill violet'>" +
       D.allNodes.length + " nodes</span> <span class='pill violet'>" + exCount + " exercises</span>" +
       "</div></div>" +
+      '<div class="card mt16"><b>🌍 Publish to all devices</b>' +
+      '<p class="muted small">Pushes the current content to the app\'s GitHub storage (content/pack.json). Every phone with the app — installed or in the browser — receives it on next launch. Needs a GitHub token with write access to the repo (kept only on this device).</p>' +
+      '<div class="field"><label>GitHub token</label><input id="ghToken" type="password" autocomplete="off" placeholder="github_pat_… or ghp_…" value="' + esc(Store.adminToken()) + '"></div>' +
+      '<div class="row" style="flex-wrap:wrap;gap:8px">' +
+      '<button class="btn slim green" id="publishBtn">🌍 Publish now</button>' +
+      '<button class="btn slim ghost" id="fetchBtn">🔄 Fetch latest published</button>' +
+      "</div>" +
+      '<div class="muted small mt8" id="pubStatus"></div>' +
+      "</div>" +
       '<div class="card mt16"><b>⬇️ Export content pack</b>' +
       '<p class="muted small">Download the full content (courses + glossary) as JSON.</p>' +
       '<button class="btn slim" id="exportBtn">Download JSON</button> ' +
@@ -777,6 +793,42 @@
       '<button class="btn ghost mt16" id="switchProfile">Switch profile</button>' +
       "</div>";
 
+    el.querySelector("#publishBtn").onclick = function () {
+      var token = val(el, "ghToken").trim();
+      var status = el.querySelector("#pubStatus");
+      if (!token) {
+        status.innerHTML = '<span style="color:var(--red-dark);font-weight:700">Add a GitHub token first (github.com → Settings → Developer settings → Fine-grained tokens → this repo → Contents: Read and write).</span>';
+        return;
+      }
+      Store.saveAdminToken(token);
+      var pack = liveContent();
+      pack.publishedAt = new Date().toISOString();
+      pack.publishedBy = Store.currentUser().name;
+      var errs = Validate.content(pack);
+      if (errs.length) {
+        el.querySelector("#errs").innerHTML = errBox(errs);
+        return;
+      }
+      status.textContent = "Publishing…";
+      Store.publishContent(token, pack)
+        .then(function () {
+          Store.saveRemotePack(pack);
+          Store.clearContentOverride();
+          global.RQ_DATA.rebuild(pack);
+          global.RQ.App.toast("🌍 Published — all devices get it on next launch!");
+          global.RQ.App.render();
+        })
+        .catch(function (e) {
+          status.innerHTML = '<span style="color:var(--red-dark);font-weight:700">' + esc(e.message) + "</span>";
+        });
+    };
+    el.querySelector("#fetchBtn").onclick = function () {
+      var status = el.querySelector("#pubStatus");
+      status.textContent = "Checking…";
+      global.RQ.App.refreshPublishedContent(function (changed) {
+        status.textContent = changed ? "Updated to the latest published pack." : "Already up to date (or nothing published yet).";
+      });
+    };
     el.querySelector("#exportBtn").onclick = function () {
       var json = JSON.stringify(liveContent(), null, 1);
       var blob = new Blob([json], { type: "application/json" });
@@ -816,8 +868,9 @@
     el.querySelector("#resetBtn").onclick = function () {
       if (!confirm("Drop all custom content edits on this device?")) return;
       Store.clearContentOverride();
-      global.RQ_DATA.rebuild(null);
-      global.RQ.App.toast("♻️ Built-in content restored");
+      var fallback = Store.remotePack();
+      global.RQ_DATA.rebuild(fallback && Validate.content(fallback).length === 0 ? fallback : null);
+      global.RQ.App.toast(fallback ? "♻️ Back to the published pack" : "♻️ Built-in content restored");
       global.RQ.App.render();
     };
     el.querySelector("#switchProfile").onclick = function () {

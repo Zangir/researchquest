@@ -41,6 +41,8 @@
       "</div>" +
       '<button class="btn mt24" id="newAccount">Get started</button>' +
       '<button class="btn ghost mt8" id="installBtn">📲 Install as an app</button>' +
+      '<a class="btn gold mt8" style="display:block;text-align:center;text-decoration:none" ' +
+      'href="https://github.com/Zangir/researchquest/releases/latest/download/ResearchQuest.apk">🤖 Download Android app (.apk)</a>' +
       profilesHtml +
       '<p class="muted small center mt24">' + Util.escapeHtml(global.RQ_DATA.meta.disclaimer) + "</p>" +
       "</div>";

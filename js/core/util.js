@@ -65,6 +65,35 @@
     return Util.shuffle(arr, rng).slice(0, n);
   };
 
+  /** Unicode-safe base64 (GitHub Contents API payloads; jsc has no btoa). */
+  Util.b64encode = function (str) {
+    var bytes = [];
+    for (var i = 0; i < str.length; i++) {
+      var code = str.codePointAt(i);
+      if (code > 0xffff) i++; // surrogate pair consumed
+      if (code < 0x80) bytes.push(code);
+      else if (code < 0x800) {
+        bytes.push(0xc0 | (code >> 6), 0x80 | (code & 63));
+      } else if (code < 0x10000) {
+        bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
+      } else {
+        bytes.push(0xf0 | (code >> 18), 0x80 | ((code >> 12) & 63), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
+      }
+    }
+    var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    var out = "";
+    for (var b = 0; b < bytes.length; b += 3) {
+      var b1 = bytes[b];
+      var b2 = bytes[b + 1];
+      var b3 = bytes[b + 2];
+      out += alphabet[b1 >> 2];
+      out += alphabet[((b1 & 3) << 4) | (b2 === undefined ? 0 : b2 >> 4)];
+      out += b2 === undefined ? "=" : alphabet[((b2 & 15) << 2) | (b3 === undefined ? 0 : b3 >> 6)];
+      out += b3 === undefined ? "=" : alphabet[b3 & 63];
+    }
+    return out;
+  };
+
   Util.escapeHtml = function (s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;")
